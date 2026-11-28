@@ -390,31 +390,80 @@ def _literal(value):
     raise CompileError(_("Comparison value not allowed: %r"), value)
 
 
-def _render_children(children, model, var, depth, ctx, tree_path=""):
+def _render_children_parts(children, model, var, depth, ctx, tree_path=""):
+    """Rendered children as [(vpos, lines)]: vpos is the own vertical position
+    of the block in its container (top, middle, bottom, "" = the container's)."""
     if not isinstance(children, list):
         raise CompileError(_("'children' must be a list"))
     if len(children) > MAX_CHILDREN:
         raise CompileError(_("Too many blocks on the same level"))
-    lines = []
+    parts = []
     for index, child in enumerate(children):
         child_path = "%s.%d" % (tree_path, index) if tree_path else str(index)
         # Inside a section with a source, a block can still use the fields of
         # the document ("use_document"): then its paths start from the root.
         child_model, child_var = model, var
-        if isinstance(child, dict) and child.get("use_document") is not None:
-            if not isinstance(child["use_document"], bool):
-                raise CompileError(_("'use_document' must be true or false"))
-            if child["use_document"]:
-                child_model, child_var = ctx.root_model, "o"
-        if ctx.annotate:
-            lines.extend(
-                _render_annotated(child, child_model, child_var, depth, ctx, child_path)
-            )
-        else:
-            lines.extend(
-                _render_block(child, child_model, child_var, depth, ctx, child_path)
-            )
+        vpos = ""
+        if isinstance(child, dict):
+            if child.get("use_document") is not None:
+                if not isinstance(child["use_document"], bool):
+                    raise CompileError(_("'use_document' must be true or false"))
+                if child["use_document"]:
+                    child_model, child_var = ctx.root_model, "o"
+            vpos = child.get("vpos") or ""
+            if vpos and vpos not in VALIGNS:
+                raise CompileError(_("Vertical alignment not allowed: %r"), vpos)
+        render = _render_annotated if ctx.annotate else _render_block
+        parts.append((vpos, render(child, child_model, child_var, depth, ctx, child_path)))
+    return parts
+
+
+def _render_children(children, model, var, depth, ctx, tree_path=""):
+    lines = []
+    for _vpos, block_lines in _render_children_parts(
+        children, model, var, depth, ctx, tree_path
+    ):
+        lines.extend(block_lines)
     return lines
+
+
+def _slots(parts, default, height, padding=""):
+    """Blocks placed at the top, middle or bottom of a container of known height.
+
+    A box of that height (relative position): top blocks in the flow, bottom
+    ones absolute at the bottom, middle ones centered by a CSS table as tall
+    as the box (the same result in wkhtmltopdf and in the editor). None when
+    no block has its own position or the height is unknown.
+    """
+    if not height or not any(vpos for vpos, _lines in parts):
+        return None
+    groups = {"top": [], "middle": [], "bottom": []}
+    for vpos, lines in parts:
+        groups[vpos or default].extend(lines)
+    pad = _style_attr(padding)
+    lines = ['<div class="o_rs_slots" style="position: relative; height: %gmm">' % height]
+    lines += ["<div%s>" % pad] + groups["top"] + ["</div>"] if groups["top"] else []
+    if groups["middle"]:
+        lines += [
+            '<div class="o_rs_slot_middle" style="position: absolute; top: 0; left: 0; '
+            'width: 100%; height: 100%; display: table">',
+            '<div style="display: table-cell; vertical-align: middle">',
+            "<div%s>" % pad,
+        ] + groups["middle"] + ["</div>", "</div>", "</div>"]
+    if groups["bottom"]:
+        lines += [
+            '<div class="o_rs_slot_bottom" style="position: absolute; bottom: 0; left: 0; right: 0">',
+            "<div%s>" % pad,
+        ] + groups["bottom"] + ["</div>", "</div>"]
+    return lines + ["</div>"]
+
+
+def _margin_values(margins):
+    """[top, right, bottom, left] in mm (zeros when missing)."""
+    if not margins:
+        return [0, 0, 0, 0]
+    _margins_css(margins)  # validation
+    return [float(margins.get(side) or 0) for side in MARGIN_SIDES]
 
 
 def _empty_placeholder(children, ctx, text):
@@ -701,9 +750,10 @@ def _render_section(block, model, var, depth, ctx, tree_path):
             raise CompileError(_("The section source %r must be a many2one field"), source)
         inner_model, inner_var = comodel, ctx.new_var("section")
         before.append('<t t-set="%s" t-value="%s.%s"/>' % (inner_var, var, source))
-    children = _render_children(
+    parts = _render_children_parts(
         block.get("children", []), inner_model, inner_var, depth + 1, ctx, tree_path
     )
+    children = [line for _vpos, lines in parts for line in lines]
     children = children or _empty_placeholder(
         children, ctx, _("Empty section: select it and add blocks")
     )
@@ -757,6 +807,40 @@ def _render_section(block, model, var, depth, ctx, tree_path):
             + children
             + ["</div>", "</div>"]
         )
+    # Fixed height and blocks with their own vertical position: a box of the
+    # section height; the label stays on top, the blocks go to their slot.
+    if any(vpos for vpos, _lines in parts):
+        outer = _style_attr(
+            "position: relative",
+            "height: %gmm" % height,
+            "box-sizing: border-box",
+            *borders,
+            align,
+            *box,
+        )
+        groups = {"top": [], "middle": [], "bottom": []}
+        for vpos, lines in parts:
+            groups[vpos or valign].extend(lines)
+        pad = _style_attr(margins)
+        result = before + [
+            "<div%s%s%s>" % (_section_classes(block, extra_classes), outer, data)
+        ] + marker + title
+        if groups["top"]:
+            result += ["<div%s>" % pad] + groups["top"] + ["</div>"]
+        if groups["middle"]:
+            result += [
+                '<div class="o_rs_slot_middle" style="position: absolute; top: 0; left: 0; '
+                'width: 100%; height: 100%; display: table">',
+                '<div style="display: table-cell; vertical-align: middle">',
+                "<div%s>" % pad,
+            ] + groups["middle"] + ["</div>", "</div>", "</div>"]
+        if groups["bottom"]:
+            result += [
+                '<div class="o_rs_slot_bottom" style="position: absolute; bottom: 0; '
+                'left: 0; right: 0">',
+                "<div%s>" % pad,
+            ] + groups["bottom"] + ["</div>", "</div>"]
+        return result + ["</div>"]
     # Fixed height: a CSS table, so the content can be aligned vertically
     # (wkhtmltopdf does not handle flexbox well).
     outer = _style_attr(
@@ -1123,9 +1207,17 @@ def _render_grid(block, model, var, depth, ctx, tree_path):
                     ' class="o_rs_cv_block o_rs_cv_cell" data-rs-path="%s" '
                     'data-rs-type="cell"' % cell_path
                 )
-            children = _render_children(
+            parts = _render_children_parts(
                 cell.get("children", []), model, var, depth + 2, ctx, cell_path
             )
+            # Blocks with their own vertical position need the height of the
+            # cell: the sum of its rows, when they all have one.
+            spanned = heights[r : r + rowspan]
+            slots = None
+            if all(spanned):
+                margin = _margin_values(cell.get("margins"))
+                slots = _slots(parts, valign, sum(spanned) - margin[0] - margin[2])
+            children = slots or [line for _vpos, lines in parts for line in lines]
             children = children or _empty_placeholder(children, ctx, _("Empty cell"))
             spans = ""
             if rowspan > 1:
@@ -1138,6 +1230,13 @@ def _render_grid(block, model, var, depth, ctx, tree_path):
         lines.append("</tr>")
     lines += ["</table>", "</div>"]
     return lines
+
+
+def _column_valign(column):
+    valign = column.get("valign") or "top"
+    if valign not in VALIGNS:
+        raise CompileError(_("Vertical alignment not allowed: %r"), valign)
+    return valign
 
 
 def _render_columns(block, model, var, depth, ctx, tree_path):
@@ -1160,7 +1259,7 @@ def _render_columns(block, model, var, depth, ctx, tree_path):
         column_path = "%s.%d" % (tree_path, index) if tree_path else str(index)
         css = [
             "width: %.4g%%" % width,
-            "vertical-align: top",
+            "vertical-align: %s" % _column_valign(column),
             _margins_css(column.get("margins")),
             _align_css(column.get("align")),
         ]

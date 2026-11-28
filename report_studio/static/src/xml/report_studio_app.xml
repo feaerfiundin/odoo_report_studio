@@ -48,6 +48,31 @@
         </div>
     </t>
 
+    <!-- Vertical alignment with symbols. Parameters: target (block), key
+         ("vpos": own position of a block in its container, can be empty =
+         as the container; "valign": content of a container, top by default),
+         title (label), hint (optional text under the buttons). -->
+    <t t-name="report_studio.VAlignControls">
+        <div t-attf-class="o_rs_valign mt-2" t-att-data-key="key">
+            <label class="form-label small text-muted mb-1 d-block"><t t-esc="title"/></label>
+            <div class="btn-group btn-group-sm" role="group">
+                <t t-foreach="valigns" t-as="v" t-key="v[0]">
+                    <button type="button" t-att-title="v[1]" t-att-data-valign="v[0]"
+                            t-attf-class="btn btn-outline-secondary o_rs_valign_btn {{ (target[key] or (key === 'valign' ? 'top' : '')) === v[0] ? 'active' : '' }}"
+                            t-on-click="() => this.setVAlign(target, key, v[0])">
+                        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                            <rect x="1" t-att-y="v[0] === 'top' ? 1 : v[0] === 'middle' ? 6 : 12" width="12" height="1.6" fill="currentColor"/>
+                            <rect x="4" t-att-y="v[0] === 'top' ? 4 : v[0] === 'middle' ? 2 : 3" width="6" t-att-height="v[0] === 'middle' ? 10 : 7"
+                                  fill="currentColor" opacity="0.55"/>
+                        </svg>
+                    </button>
+                </t>
+            </div>
+            <small class="text-muted ms-2" t-if="key === 'vpos' and !target[key]">as the container</small>
+            <div t-if="hint" class="small text-muted mt-1 o_rs_valign_hint"><t t-esc="hint"/></div>
+        </div>
+    </t>
+
     <!-- Inner margins in mm. Parameter: margins (block object). -->
     <t t-name="report_studio.MarginControls">
         <div class="o_rs_margins mt-3">
@@ -288,6 +313,14 @@
                                     <div class="small text-muted" t-esc="useDocumentHint(selected)"/>
                                 </div>
 
+                                <!-- Own vertical position in the container (cell, section). -->
+                                <t t-if="['text', 'field', 'table', 'section', 'grid', 'columns'].includes(selected.type) and vposContainer(selected._uid)"
+                                   t-call="report_studio.VAlignControls">
+                                    <t t-set="target" t-value="selected"/><t t-set="key" t-value="'vpos'"/>
+                                    <t t-set="title" t-value="vTitles.position"/>
+                                    <t t-set="hint" t-value="vposHint(selected._uid)"/>
+                                </t>
+
                                 <t t-if="selected.type === 'section'">
                                     <!-- Source: the blocks inside use the fields of this record. -->
                                     <label class="form-label">Source (many2one)</label>
@@ -329,13 +362,11 @@
                                             <input type="number" min="0" max="400" step="1" placeholder="auto"
                                                    class="form-control form-control-sm o_rs_section_height" style="width: 5.5rem"
                                                    t-att-value="selected.height or ''" t-on-change="(ev) => this.onSectionNumber(selected, 'height', ev)"/>
-                                            <select t-if="selected.height" class="form-select form-select-sm o_rs_section_valign"
-                                                    title="Vertical position of the content" t-model="selected.valign" t-on-change="markDirty">
-                                                <t t-foreach="valigns" t-as="v" t-key="v[0]">
-                                                    <option t-att-value="v[0]"><t t-esc="v[1]"/></option>
-                                                </t>
-                                            </select>
                                         </div>
+                                        <t t-if="selected.height" t-call="report_studio.VAlignControls">
+                                            <t t-set="target" t-value="selected"/><t t-set="key" t-value="'valign'"/>
+                                            <t t-set="title" t-value="vTitles.content"/>
+                                        </t>
                                         <label class="form-label small text-muted mt-2 mb-1">Position in the page</label>
                                         <select class="form-select form-select-sm o_rs_section_position" t-model="selected.position" t-on-change="markDirty">
                                             <t t-foreach="sectionPositions" t-as="p" t-key="p[0]">
@@ -464,6 +495,10 @@
                                 <t t-if="selected.type === 'column'">
                                     <div class="small text-muted">The blocks added from the left column go into this column.</div>
                                     <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
+                                    <t t-call="report_studio.VAlignControls">
+                                        <t t-set="target" t-value="selected"/><t t-set="key" t-value="'valign'"/>
+                                        <t t-set="title" t-value="vTitles.content"/>
+                                    </t>
                                     <t t-call="report_studio.MarginControls"><t t-set="margins" t-value="selected.margins"/></t>
                                 </t>
 
@@ -574,14 +609,10 @@
                                                 title="No color" t-on-click="() => this.clearTitleColor(selected, 'background')">×</button>
                                         <small t-else="" class="text-muted fst-italic">none</small>
                                     </div>
-                                    <div class="d-flex gap-2 align-items-center mt-2">
-                                        <small class="text-muted">Vertical alignment</small>
-                                        <select class="form-select form-select-sm w-auto o_rs_cell_valign" t-model="selected.valign" t-on-change="markDirty">
-                                            <t t-foreach="valigns" t-as="v" t-key="v[0]">
-                                                <option t-att-value="v[0]"><t t-esc="v[1]"/></option>
-                                            </t>
-                                        </select>
-                                    </div>
+                                    <t t-call="report_studio.VAlignControls">
+                                        <t t-set="target" t-value="selected"/><t t-set="key" t-value="'valign'"/>
+                                        <t t-set="title" t-value="vTitles.content"/>
+                                    </t>
                                     <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
                                     <t t-call="report_studio.MarginControls"><t t-set="margins" t-value="selected.margins"/></t>
                                 </t>

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:30+0000\n"
-"PO-Revision-Date: 2026-11-28 20:30+0000\n"
+"POT-Creation-Date: 2026-11-28 21:29+0000\n"
+"PO-Revision-Date: 2026-11-28 21:29+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -1107,6 +1107,19 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid value for %(key)s: %(value)r"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid ""
+"It takes effect when the rows of the cell have a height (grid properties)."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "It takes effect when the section has a height."
 msgstr ""
 
 #. module: report_studio
@@ -2609,7 +2622,6 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Vertical alignment"
 msgstr ""
 
@@ -2617,6 +2629,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Vertical alignment not allowed: %r"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Vertical alignment of the content"
 msgstr ""
 
 #. module: report_studio
@@ -2633,8 +2651,8 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-javascript
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-msgid "Vertical position of the content"
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Vertical position in the container"
 msgstr ""
 
 #. module: report_studio

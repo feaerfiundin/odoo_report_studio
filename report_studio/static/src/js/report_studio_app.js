@@ -87,6 +87,8 @@ const ALIGNMENTS = [
 // Optional properties always present in the editor (panel reactivity).
 function ensureEditorKeys(block) {
     if (ALIGN_TYPES.includes(block.type) && block.align === undefined) block.align = "";
+    if (block.vpos === undefined && !["column", "cell"].includes(block.type)) block.vpos = "";
+    if (block.type === "column" && !block.valign) block.valign = "top";
     for (const column of block.type === "table" ? block.columns || [] : []) {
         if (column.align === undefined) column.align = "";
     }
@@ -140,6 +142,8 @@ td.o_rs_cv_column, td.o_rs_cv_cell { outline-offset: -2px; }
 .o_rs_cv_grip { cursor: grab; }
 .o_rs_cv_caption { padding: 0 4px; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
 .o_rs_cv_drop { position: absolute; z-index: 998; pointer-events: none; }
+.o_rs_slot_middle { pointer-events: none; }
+.o_rs_slot_middle [data-rs-path] { pointer-events: auto; }
 .o_rs_cv_repeat { font: 10px/1.6 sans-serif; color: #017e84; border-bottom: 1px dotted #017e84; margin-bottom: 1px; }
 .o_rs_cv_drop.o_rs_line { height: 3px; background: #017e84; border-radius: 2px; }
 .o_rs_cv_drop.o_rs_box { border: 2px dashed #017e84; background: rgba(1, 126, 132, .08); }
@@ -359,6 +363,8 @@ function cleanBlock(block) {
     }
     if (!out.align) delete out.align;
     if (!out.use_document) delete out.use_document;
+    if (!out.vpos) delete out.vpos;
+    if (block.type === "column" && (!out.valign || out.valign === "top")) delete out.valign;
     if (block.type === "grid") {
         out.rows = block.rows.map((row) => (Number(row.height) > 0 ? { height: Number(row.height) } : {}));
         out.border = { ...block.border };
@@ -1638,6 +1644,51 @@ export class ReportStudioApp extends Component {
     // Toolbar buttons not available yet.
     get soonButtons() {
         return this.labels.soon;
+    }
+
+    // ----- vertical alignment -----
+
+    // vpos (own position of a block): second click = as the container;
+    // valign (content of a container): top by default.
+    setVAlign(target, key, value) {
+        if (key === "vpos") {
+            target.vpos = target.vpos === value ? "" : value;
+        } else {
+            target.valign = value;
+        }
+        this.markDirty();
+    }
+
+    get vTitles() {
+        return {
+            position: _t("Vertical position in the container"),
+            content: _t("Vertical alignment of the content"),
+        };
+    }
+
+    // The container a block can take a vertical position in: a grid cell or a section.
+    vposContainer(uid) {
+        const path = this.pathOfUid(uid);
+        if (!path || !path.includes(".")) return null;
+        const parent = findNode(
+            this.state.definition.children,
+            this.uidAtPath(path.split(".").slice(0, -1).join("."))
+        )?.node;
+        return parent && ["cell", "section"].includes(parent.type) ? parent : null;
+    }
+
+    // The position needs the height of the container: tell when it is missing.
+    vposHint(uid) {
+        const parent = this.vposContainer(uid);
+        if (!parent) return "";
+        if (parent.type === "section") {
+            return parent.height ? "" : _t("It takes effect when the section has a height.");
+        }
+        const grid = this.gridOf(parent);
+        const rows = grid ? grid.rows.slice(parent.row, parent.row + (parent.rowspan || 1)) : [];
+        return rows.length && rows.every((row) => Number(row.height) > 0)
+            ? ""
+            : _t("It takes effect when the rows of the cell have a height (grid properties).");
     }
 
     // ----- grid -----

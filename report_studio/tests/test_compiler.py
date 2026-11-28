@@ -544,6 +544,47 @@ class TestCompiler(unittest.TestCase):
         self.assertIn("Empty cell", arch)
         etree_ok(arch)
 
+    # ----- vertical position of the blocks -----
+
+    def test_vpos_in_grid_cell_with_row_heights(self):
+        grid = self._grid(rows=1, cols=1)
+        grid["rows"] = [{"height": 20}]
+        grid["children"][0]["margins"] = {"top": 1, "bottom": 1}
+        grid["children"][0]["children"] = [
+            {"type": "text", "content": "Carrier", "vpos": "top"},
+            {"type": "field", "path": "name", "vpos": "bottom"},
+            {"type": "text", "content": "Middle"},
+        ]
+        grid["children"][0]["valign"] = "middle"
+        xml = compile_([grid])
+        self.assertIn('<div class="o_rs_slots" style="position: relative; height: 18mm">', xml)
+        top, rest = xml.split('class="o_rs_slot_middle"')
+        self.assertIn("Carrier", top)
+        middle, bottom = rest.split('class="o_rs_slot_bottom"')
+        self.assertIn("Middle", middle)          # no own position: the cell valign
+        self.assertIn('t-field="o.name"', bottom)
+        etree_ok(xml)
+        # rows without height: the blocks stay one under the other
+        grid["rows"] = [{}]
+        self.assertNotIn("o_rs_slots", compile_([grid]))
+
+    def test_vpos_in_section_with_height(self):
+        xml = compile_([{"type": "section", "height": 30, "title": {"text": "Box"}, "children": [
+            {"type": "text", "content": "Caption"},
+            {"type": "text", "content": "Value", "vpos": "bottom"}]}])
+        self.assertIn("position: relative; height: 30mm; box-sizing: border-box", xml)
+        self.assertIn('class="o_rs_slot_bottom"', xml)
+        self.assertLess(xml.index("Caption"), xml.index("o_rs_slot_bottom"))
+        with self.assertRaises(compiler.CompileError):
+            compile_([{"type": "text", "content": "x", "vpos": "baseline"}])
+
+    def test_column_vertical_alignment(self):
+        cols = self._cols(2)
+        cols["children"][1]["valign"] = "bottom"
+        xml = compile_([cols])
+        self.assertIn("vertical-align: top", xml.split("<td")[1])
+        self.assertIn("vertical-align: bottom", xml.split("<td")[2])
+
     # ----- table style -----
 
     def _table(self, **extra):

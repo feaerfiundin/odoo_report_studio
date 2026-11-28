@@ -1042,7 +1042,7 @@ with sync_playwright() as p:
         page.click(".o_rs_props .o_rs_section_halign[data-halign=right]")
         page.fill(".o_rs_props .o_rs_section_height", "30")
         page.locator(".o_rs_props .o_rs_section_height").press("Tab")
-        page.select_option(".o_rs_props .o_rs_section_valign", "middle")
+        page.click(".o_rs_props .o_rs_valign[data-key=valign] .o_rs_valign_btn[data-valign=middle]")
         page.select_option(".o_rs_props .o_rs_section_position", "footer")
         wait_canvas()
         box = canvas.locator("[data-rs-type=section]").last.locator(".o_rs_page_footer").evaluate(
@@ -1128,11 +1128,37 @@ with sync_playwright() as p:
                             " s.backgroundColor, Math.round(el.getBoundingClientRect().height)]; }")
         expect(css[0] == "solid" and css[1] == "none" and css[2] == "rgb(255, 255, 0)" and css[3] >= 40,
                f"bordo sotto, sopra, sfondo, altezza px: {css}")
+        # Posizione verticale dei blocchi nella cella unita: didascalia in alto, valore in basso.
+        grid.locator("td[data-rs-type=cell]").first.locator("[data-rs-type=text]").click()
+        page.wait_for_selector(".o_rs_props_title:text-is('Testo')")
+        hint = page.locator(".o_rs_props .o_rs_valign[data-key=vpos] .o_rs_valign_hint").inner_text()
+        expect("righe della cella" in hint, f"avviso altezza mancante: {hint!r}")
+        page.click(".o_rs_props .o_rs_valign[data-key=vpos] .o_rs_valign_btn[data-valign=top]")
+        select_parent()
+        page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
+        select_parent()
+        page.wait_for_selector(".o_rs_props_title:text-is('Griglia')")
+        set_number(".o_rs_props .o_rs_grid_row_height >> nth=0", 20)
+        wait_canvas()
+        grid.locator("td[data-rs-type=cell]").first.locator("[data-rs-type=field]").click()
+        page.wait_for_selector(".o_rs_props_title:text-is('Campo')")
+        expect(page.locator(".o_rs_props .o_rs_valign_hint").count() == 0, "avviso con le righe alte")
+        page.click(".o_rs_props .o_rs_valign[data-key=vpos] .o_rs_valign_btn[data-valign=bottom]")
+        wait_canvas()
+        page.wait_for_timeout(400)
+        pos = grid.locator("td[data-rs-type=cell]").first.evaluate("""td => {
+            const r = td.getBoundingClientRect();
+            const text = td.querySelector('[data-rs-type=text]').getBoundingClientRect();
+            const field = td.querySelector('[data-rs-type=field]').getBoundingClientRect();
+            return [Math.round(text.top - r.top), Math.round(r.bottom - field.bottom), Math.round(r.height)]; }""")
+        expect(pos[0] <= 8 and pos[1] <= 8 and pos[2] >= 70, f"testo dall'alto, campo dal basso, altezza cella (px): {pos}")
         # Pulizia: si elimina la griglia.
+        select_parent()
+        page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
         select_parent()
         page.wait_for_selector(".o_rs_props_title:text-is('Griglia')")
         delete_selected()
-        return f"logica {logic}; 5x3 -> 14 celle, cella unita con testo e campo, casella {css}"
+        return f"logica {logic}; 5x3 -> 14 celle, cella unita con testo e campo, casella {css}; in alto/in basso {pos}"
 
     def translations():
         """Menu lingua: traduzione IT di un testo; pagina centrale nella lingua scelta."""

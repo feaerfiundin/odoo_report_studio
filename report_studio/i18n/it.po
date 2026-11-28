@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 20:30+0000\n"
-"PO-Revision-Date: 2026-11-28 20:30+0000\n"
+"POT-Creation-Date: 2026-11-28 21:29+0000\n"
+"PO-Revision-Date: 2026-11-28 21:29+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -1109,6 +1109,19 @@ msgstr "Traduzioni non valide (%s)"
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid value for %(key)s: %(value)r"
 msgstr "Valore non valido per %(key)s: %(value)r"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid ""
+"It takes effect when the rows of the cell have a height (grid properties)."
+msgstr "Ha effetto quando le righe della cella hanno un'altezza (proprietà della griglia)."
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "It takes effect when the section has a height."
+msgstr "Ha effetto quando la sezione ha un'altezza."
 
 #. module: report_studio
 #. odoo-javascript
@@ -2610,7 +2623,6 @@ msgstr "Versioni del report"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Vertical alignment"
 msgstr "Allineamento verticale"
 
@@ -2619,6 +2631,12 @@ msgstr "Allineamento verticale"
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Vertical alignment not allowed: %r"
 msgstr "Allineamento verticale non ammesso: %r"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Vertical alignment of the content"
+msgstr "Allineamento verticale del contenuto"
 
 #. module: report_studio
 #. odoo-javascript
@@ -2634,9 +2652,9 @@ msgstr "Linee verticali"
 
 #. module: report_studio
 #. odoo-javascript
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-msgid "Vertical position of the content"
-msgstr "Posizione verticale del contenuto"
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Vertical position in the container"
+msgstr "Posizione verticale nel contenitore"
 
 #. module: report_studio
 #: model:ir.model.fields.selection,name:report_studio.selection__res_users__report_studio_role__viewer
