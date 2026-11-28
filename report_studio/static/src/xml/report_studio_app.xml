@@ -200,7 +200,7 @@
                         </t>
                         <button class="btn o_rs_tb_btn o_rs_tb_small btn-outline-secondary o_rs_btn_save_block"
                                 title="Save the selected block as a reusable block"
-                                t-att-disabled="!state.canWrite or !selected or selected.type === 'column' or state.mode === 'qweb'"
+                                t-att-disabled="!state.canWrite or !selected or ['column', 'cell'].includes(selected.type) or state.mode === 'qweb'"
                                 t-on-click="openSaveBlock">
                             <i class="fa fa-cube"/><span>Save as Block</span>
                         </button>
@@ -463,6 +463,125 @@
 
                                 <t t-if="selected.type === 'column'">
                                     <div class="small text-muted">The blocks added from the left column go into this column.</div>
+                                    <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
+                                    <t t-call="report_studio.MarginControls"><t t-set="margins" t-value="selected.margins"/></t>
+                                </t>
+
+                                <t t-if="selected.type === 'grid'">
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <label class="form-label mb-0">Columns</label>
+                                        <input type="number" min="1" max="12" class="form-control form-control-sm o_rs_grid_cols" style="width: 4.5rem"
+                                               t-att-value="selected.columns.length" t-on-change="(ev) => this.onGridSize(selected, 'cols', ev)"/>
+                                        <label class="form-label mb-0 ms-2">Rows</label>
+                                        <input type="number" min="1" max="50" class="form-control form-control-sm o_rs_grid_rows" style="width: 4.5rem"
+                                               t-att-value="selected.rows.length" t-on-change="(ev) => this.onGridSize(selected, 'rows', ev)"/>
+                                    </div>
+                                    <div class="small text-muted mt-1">
+                                        Click a cell in the page to add blocks to it, merge it with the next ones or set its borders and background.
+                                    </div>
+                                    <!-- Column widths (%), like the Table columns. -->
+                                    <div class="d-flex align-items-baseline mt-3 mb-1">
+                                        <span class="fw-bold me-auto">Column widths</span>
+                                        <small t-attf-class="o_rs_width_total {{ totalWidth(selected.columns) === 100 ? 'text-muted' : 'text-danger' }}">
+                                            Total <t t-esc="totalWidth(selected.columns)"/>%
+                                        </small>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <t t-foreach="selected.columns" t-as="col" t-key="col._uid">
+                                            <div class="input-group input-group-sm o_rs_grid_col" style="width: 7.2rem">
+                                                <span class="input-group-text px-1"><t t-esc="col_index + 1"/></span>
+                                                <input type="number" min="1" max="100" class="form-control o_rs_width_input"
+                                                       t-att-value="col.width" t-att-disabled="col.locked"
+                                                       t-on-change="(ev) => this.onColumnWidth(col._uid, ev)"/>
+                                                <span class="input-group-text px-1">
+                                                    <input type="checkbox" class="form-check-input m-0 o_rs_width_lock" title="Lock the width"
+                                                           t-att-checked="col.locked" t-on-change="(ev) => this.onColumnLock(col._uid, ev)"/>
+                                                </span>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <!-- Row heights (mm). -->
+                                    <div class="fw-bold mt-3 mb-1">Row heights (mm)</div>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <t t-foreach="selected.rows" t-as="row" t-key="row_index">
+                                            <div class="input-group input-group-sm o_rs_grid_row" style="width: 6.4rem">
+                                                <span class="input-group-text px-1"><t t-esc="row_index + 1"/></span>
+                                                <input type="number" min="0" max="100" step="0.5" class="form-control o_rs_grid_row_height" placeholder="auto"
+                                                       t-att-value="row.height or ''" t-on-change="(ev) => this.onGridRowHeight(selected, row_index, ev)"/>
+                                            </div>
+                                        </t>
+                                    </div>
+                                    <!-- Borders: scheme for every cell. -->
+                                    <div class="fw-bold mt-3 mb-1"><i class="fa fa-th me-1"/>Borders of the cells</div>
+                                    <div class="btn-group btn-group-sm flex-wrap mb-1" role="group">
+                                        <t t-foreach="gridPresets" t-as="p" t-key="p[0]">
+                                            <button type="button" t-att-data-preset="p[0]"
+                                                    t-attf-class="btn btn-outline-secondary o_rs_grid_preset {{ selected.border.preset === p[0] ? 'active' : '' }}"
+                                                    t-on-click="() => this.setGridPreset(selected, p[0])"><t t-esc="p[1]"/></button>
+                                        </t>
+                                    </div>
+                                    <div class="d-flex gap-1 align-items-center">
+                                        <select class="form-select form-select-sm o_rs_grid_border_style" title="Border line style"
+                                                t-on-change="(ev) => this.onGridBorder(selected, 'style', ev)">
+                                            <t t-foreach="borderStyles" t-as="st" t-key="st[0]">
+                                                <option t-att-value="st[0]" t-att-selected="selected.border.style === st[0]"><t t-esc="st[1]"/></option>
+                                            </t>
+                                        </select>
+                                        <select class="form-select form-select-sm o_rs_grid_border_width" style="width: 5.5rem; flex: 0 0 5.5rem" title="Thickness"
+                                                t-on-change="(ev) => this.onGridBorder(selected, 'width', ev)">
+                                            <t t-foreach="borderWidths" t-as="px" t-key="px">
+                                                <option t-att-value="px" t-att-selected="selected.border.width === px"><t t-esc="px"/> px</option>
+                                            </t>
+                                        </select>
+                                        <input type="color" class="form-control form-control-color form-control-sm" title="Border line color"
+                                               t-att-value="selected.border.color" t-on-input="(ev) => this.onGridBorder(selected, 'color', ev)"/>
+                                    </div>
+                                    <div class="small text-muted mt-1">A cell can replace the scheme with its own sides (select the cell).</div>
+                                    <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
+                                    <t t-call="report_studio.MarginControls"><t t-set="margins" t-value="selected.margins"/></t>
+                                </t>
+
+                                <t t-if="selected.type === 'cell'">
+                                    <div class="small text-muted mb-2">The blocks added from the left column go into this cell.</div>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <label class="form-label mb-0" title="Merge with the next columns">Columns</label>
+                                        <input type="number" min="1" max="12" class="form-control form-control-sm o_rs_cell_colspan" style="width: 4.5rem"
+                                               t-att-value="selected.colspan" t-on-change="(ev) => this.onCellSpan(selected, 'colspan', ev)"/>
+                                        <label class="form-label mb-0 ms-2" title="Merge with the next rows">Rows</label>
+                                        <input type="number" min="1" max="50" class="form-control form-control-sm o_rs_cell_rowspan" style="width: 4.5rem"
+                                               t-att-value="selected.rowspan" t-on-change="(ev) => this.onCellSpan(selected, 'rowspan', ev)"/>
+                                    </div>
+                                    <div class="small text-muted mt-1">More than 1: the cell is merged with the next ones (their blocks move into it). Back to 1: split.</div>
+                                    <!-- Borders: those of the grid, or its own sides. -->
+                                    <div class="form-check form-switch mt-3">
+                                        <input class="form-check-input o_rs_cell_own_borders" type="checkbox" id="o_rs_cell_own_borders"
+                                               t-att-checked="selected.borders" t-on-change="(ev) => this.onCellOwnBorders(selected, ev)"/>
+                                        <label class="form-check-label" for="o_rs_cell_own_borders">Own borders (instead of the grid scheme)</label>
+                                    </div>
+                                    <div t-if="selected.borders" class="btn-group btn-group-sm mt-1" role="group">
+                                        <t t-foreach="marginSides" t-as="side" t-key="side[0]">
+                                            <button type="button" t-att-data-side="side[0]"
+                                                    t-attf-class="btn btn-outline-secondary o_rs_cell_border_side {{ selected.borders[side[0]] ? 'active' : '' }}"
+                                                    t-on-click="() => this.toggleCellBorder(selected, side[0])"><t t-esc="side[1]"/></button>
+                                        </t>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 mt-3 o_rs_cell_background">
+                                        <small class="text-muted">Background</small>
+                                        <input type="color" class="form-control form-control-color form-control-sm"
+                                               t-att-value="selected.background or '#ffffff'"
+                                               t-on-input="(ev) => this.onTitleColor(selected, 'background', ev)"/>
+                                        <button t-if="selected.background" type="button" class="btn btn-sm btn-link px-1"
+                                                title="No color" t-on-click="() => this.clearTitleColor(selected, 'background')">×</button>
+                                        <small t-else="" class="text-muted fst-italic">none</small>
+                                    </div>
+                                    <div class="d-flex gap-2 align-items-center mt-2">
+                                        <small class="text-muted">Vertical alignment</small>
+                                        <select class="form-select form-select-sm w-auto o_rs_cell_valign" t-model="selected.valign" t-on-change="markDirty">
+                                            <t t-foreach="valigns" t-as="v" t-key="v[0]">
+                                                <option t-att-value="v[0]"><t t-esc="v[1]"/></option>
+                                            </t>
+                                        </select>
+                                    </div>
                                     <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
                                     <t t-call="report_studio.MarginControls"><t t-set="margins" t-value="selected.margins"/></t>
                                 </t>

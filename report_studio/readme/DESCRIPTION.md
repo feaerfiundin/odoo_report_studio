@@ -8,8 +8,11 @@ the right.
 
 Available blocks:
 
-- **Content**: Text, Field (with an optional label) and Table (a one2many or
-  many2many field, with column widths in percent).
+- **Content**: Text, Field (with an optional label), Table (a one2many or
+  many2many field, with column widths in percent) and Grid (a free table:
+  rows and columns of cells that hold any block, merged cells, borders by
+  scheme or per cell, row heights and cell backgrounds, e.g. to draw boxes
+  to fill in by hand).
 - **Layout**: Section, Columns (2 to 4, with an optional vertical line),
   Condition, Separator, Spacer and Page Break.
 

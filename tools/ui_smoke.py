@@ -143,7 +143,7 @@ with sync_playwright() as p:
     canvas = page.frame_locator(".o_rs_canvas_frame")
     block_labels = {"section": "Sezione", "text": "Testo", "field": "Campo", "table": "Tabella", "if": "Condizione",
                     "columns": "Colonne", "separator": "Separatore", "spacer": "Spaziatore",
-                    "page_break": "Interruzione di pagina"}
+                    "page_break": "Interruzione di pagina", "grid": "Griglia", "cell": "Cella"}
 
     def wait_canvas():
         """Aspetta che la pagina centrale sia ridisegnata dopo le ultime modifiche."""
@@ -190,6 +190,18 @@ with sync_playwright() as p:
             el.dispatchEvent(new DragEvent('drop', opts));
         }""", mode)
         wait_canvas()
+
+    def set_number(selector, value, attempts=3):
+        """Scrive un numero e conferma con Tab; riprova se un ridisegno del pannello
+        avvenuto nello stesso istante lo ha perso (succede solo a velocità da script)."""
+        for _attempt in range(attempts):
+            box = page.locator(selector)
+            box.fill(str(value))
+            box.press("Tab")
+            page.wait_for_timeout(250)
+            if page.locator(selector).input_value() == str(value):
+                return
+        raise AssertionError(f"valore {value} non registrato in {selector}")
 
     def select_parent():
         """Pulsante "Seleziona il contenitore" della barra del blocco selezionato."""
@@ -441,8 +453,7 @@ with sync_playwright() as p:
         add_block("columns")
         page.select_option(".o_rs_props .o_rs_columns_count", "3")
         page.check(".o_rs_props .o_rs_columns_divider")
-        page.fill(".o_rs_props .o_rs_margins input[data-side=top]", "5")
-        page.locator(".o_rs_props .o_rs_margins input[data-side=top]").press("Tab")
+        set_number(".o_rs_props .o_rs_margins input[data-side=top]", 5)
         wait_canvas()
         cols = canvas.locator("td[data-rs-type=column]")
         expect(cols.count() == 3, f"colonne nella pagina: {cols.count()}")
@@ -1051,6 +1062,78 @@ with sync_playwright() as p:
         delete_selected()
         return f"campo cliente {customer!r} -> documento {document!r}; riquadro {box}; {marker!r}; PDF ok"
 
+    def grid_block():
+        """Griglia: 5x3, unione di celle, blocchi nelle celle, bordi propri, altezza righe, sfondo."""
+        # Regole della griglia (funzioni pure, dal browser).
+        logic = page.evaluate("""() => {
+            const g = odoo.loader.modules.get("@report_studio/js/grid_layout");
+            let n = 0;
+            const mk = (row, col) => ({ row, col, rowspan: 1, colspan: 1, children: [], id: ++n });
+            const grid = { columns: [], rows: [], children: [] };
+            g.setSize(grid, 2, 3, mk);
+            const a = g.cellAt(grid, 0, 0);
+            g.cellAt(grid, 0, 1).children.push("x");
+            const merged = g.setSpan(grid, a, 1, 2, mk);
+            const cells = grid.children.length;
+            const cut = g.setSpan(grid, g.cellAt(grid, 1, 1), 2, 1, mk);
+            g.cellAt(grid, 1, 2).children.push("y");
+            g.setSize(grid, 1, 2, mk);
+            return { merged, cells, moved: a.children, cut, after: grid.children.length,
+                     widths: grid.columns.map((c) => c.width), lastSpan: a.colspan };
+        }""")
+        # "x" entra con l'unione, "y" quando la griglia si riduce (cella più vicina).
+        expect(logic["merged"] == "" and logic["cells"] == 5 and logic["moved"] == ["x", "y"], f"unione: {logic}")
+        expect(logic["cut"] == "outside" and logic["after"] == 1 and logic["lastSpan"] == 2, f"riduzione: {logic}")
+        canvas.locator("body").click(position={"x": 3, "y": 3})
+        page.wait_for_selector(".o_rs_props :text('Seleziona un blocco')")
+        add_block("grid")
+        set_number(".o_rs_props .o_rs_grid_cols", 5)
+        set_number(".o_rs_props .o_rs_grid_rows", 3)
+        set_number(".o_rs_props .o_rs_grid_row_height >> nth=1", 12)
+        page.click(".o_rs_props .o_rs_grid_preset[data-preset=none]")
+        wait_canvas()
+        grid = canvas.locator("[data-rs-type=grid]").last
+        try:
+            grid.locator("td[data-rs-type=cell]").nth(14).wait_for(timeout=10000)
+        except Exception:
+            raise AssertionError("griglia 5x3 non disegnata")
+        # Prima cella: unita su 2 colonne, con un testo e un campo.
+        grid.locator("td[data-rs-type=cell]").first.click()
+        page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
+        page.fill(".o_rs_props .o_rs_cell_colspan", "2")
+        page.locator(".o_rs_props .o_rs_cell_colspan").press("Tab")
+        add_block("text")
+        page.fill(".o_rs_props textarea", "Data di partenza:")
+        select_parent()
+        page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
+        add_block("field")
+        set_field(".o_rs_props .o_rs_path_field", "name")
+        wait_canvas()
+        first = grid.locator("td[data-rs-type=cell]").first
+        expect(first.get_attribute("colspan") == "2", "cella non unita")
+        page.wait_for_timeout(300)
+        expect(grid.locator("td[data-rs-type=cell]").count() == 14, "unione: le celle non sono 14")
+        expect("Data di partenza:" in first.inner_text() and "S0" in first.inner_text(), f"cella: {first.inner_text()!r}")
+        # Una cella della seconda riga: solo la riga sotto (casella da compilare) e sfondo.
+        cell = grid.locator("tr").nth(1).locator("td[data-rs-type=cell]").nth(1)
+        cell.click()
+        page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
+        page.check(".o_rs_props .o_rs_cell_own_borders")
+        page.click(".o_rs_props .o_rs_cell_border_side[data-side=bottom]")
+        page.locator(".o_rs_props .o_rs_cell_background input[type=color]").evaluate(
+            "el => { el.value = '#ffff00'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
+        wait_canvas()
+        cell = grid.locator("tr").nth(1).locator("td[data-rs-type=cell]").nth(1)
+        css = cell.evaluate("el => { const s = getComputedStyle(el); return [s.borderBottomStyle, s.borderTopStyle,"
+                            " s.backgroundColor, Math.round(el.getBoundingClientRect().height)]; }")
+        expect(css[0] == "solid" and css[1] == "none" and css[2] == "rgb(255, 255, 0)" and css[3] >= 40,
+               f"bordo sotto, sopra, sfondo, altezza px: {css}")
+        # Pulizia: si elimina la griglia.
+        select_parent()
+        page.wait_for_selector(".o_rs_props_title:text-is('Griglia')")
+        delete_selected()
+        return f"logica {logic}; 5x3 -> 14 celle, cella unita con testo e campo, casella {css}"
+
     def translations():
         """Menu lingua: traduzione IT di un testo; pagina centrale nella lingua scelta."""
         select = page.locator(f"{topbar} .o_rs_lang_select")
@@ -1111,6 +1194,7 @@ with sync_playwright() as p:
         step(page, "trascina_blocchi", drag_and_drop)
         step(page, "sezione_etichetta_bordi", section_label_borders)
         step(page, "sezione_sorgente_posizione", section_source_and_layout)
+        step(page, "griglia", grid_block)
         step(page, "traduzioni", translations)
         step(page, "salva_versione", save_version)
         step(page, "bozza", draft)

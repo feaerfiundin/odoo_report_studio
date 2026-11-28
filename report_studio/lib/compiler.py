@@ -45,6 +45,14 @@ A Section can also have a label bar on top and borders::
                "style": "solid" | "double" | "dashed" | "dotted",
                "width": 1, "color": "#333333"}
 
+A Grid is a free table whose cells are containers of blocks (merging,
+per cell borders and background, column widths, row heights)::
+
+    {"type": "grid", "columns": [{"width": 50}, {"width": 50}],
+     "rows": [{"height": 8}, {}], "border": {"preset": "all"},
+     "children": [{"type": "cell", "row": 0, "col": 0, "colspan": 2,
+                   "children": [...]}, ...]}
+
 A Table can have a style (all keys optional) and per column background and
 side borders::
 
@@ -150,6 +158,7 @@ SECTION_WIDTH_RANGE = {"percent": (1, 100), "mm": (1, 400)}
 SECTION_HALIGNS = ("left", "center", "right")
 SECTION_HEIGHT = (1, 400)  # mm
 SECTION_POSITIONS = ("flow", "header", "footer")
+GRID_MAX = (50, 12)  # rows, columns
 
 
 class _Term(str):
@@ -484,6 +493,12 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
 
     if btype == "column":
         raise CompileError(_("A column can only be inside a Columns block"))
+
+    if btype == "grid":
+        return _render_grid(block, model, var, depth, ctx, tree_path)
+
+    if btype == "cell":
+        raise CompileError(_("A cell can only be inside a Grid block"))
 
     if btype == "text":
         content = block.get("content", "")
@@ -960,6 +975,169 @@ def _render_table(block, model, var, ctx):
     if padding:
         table = ['<div style="%s">' % padding] + table + ["</div>"]
     return table
+
+
+def _grid_line(border):
+    border = _check_keys(border, ("preset", "style", "width", "color"), _("grid borders"))
+    preset = border.get("preset") or "none"
+    if preset not in BORDER_PRESETS:
+        raise CompileError(_("Border scheme not allowed: %r"), preset)
+    style = border.get("style", "solid")
+    if style not in BORDER_STYLES:
+        raise CompileError(_("Border style not allowed: %r"), style)
+    width = _number(border.get("width", 1), *BORDER_WIDTH, what=_("Border width (px)"))
+    color = _color(border.get("color"), _("border")) or "#333333"
+    return preset, "%gpx %s %s" % (width, style, color)
+
+
+def _grid_preset_sides(preset, row, col, rowspan, colspan, rows, cols):
+    """Sides of a cell drawn by the grid scheme."""
+    if preset == "all":
+        return set(MARGIN_SIDES)
+    if preset == "outer":
+        sides = set()
+        if row == 0:
+            sides.add("top")
+        if row + rowspan == rows:
+            sides.add("bottom")
+        if col == 0:
+            sides.add("left")
+        if col + colspan == cols:
+            sides.add("right")
+        return sides
+    if preset == "horizontal":
+        return {"top", "bottom"}
+    if preset == "vertical":
+        return {"left", "right"}
+    if preset == "header":
+        return {"bottom"} if row == 0 else set()
+    return set()
+
+
+def _render_grid(block, model, var, depth, ctx, tree_path):
+    """Grid block: a free table of cells (containers of blocks).
+
+    ``columns``: [{"width": 20, "locked": false}] (percent), ``rows``:
+    [{"height": 8}] (mm, optional), ``border``: scheme for every cell
+    (all, none, outer, horizontal, vertical, header) with style, width and
+    color; the ``children`` are the cells {"type": "cell", "row", "col",
+    "rowspan", "colspan", "borders": {"top": true, ...} (own sides instead of
+    the scheme), "background", "valign", "align", "margins", "children"}.
+    The cells must cover every position of the grid exactly once.
+    """
+    columns = block.get("columns")
+    rows = block.get("rows")
+    if not isinstance(columns, list) or not 1 <= len(columns) <= GRID_MAX[1]:
+        raise CompileError(_("The grid must have 1 to %d columns"), GRID_MAX[1])
+    if not isinstance(rows, list) or not 1 <= len(rows) <= GRID_MAX[0]:
+        raise CompileError(_("The grid must have 1 to %d rows"), GRID_MAX[0])
+    n_rows, n_cols = len(rows), len(columns)
+    widths = []
+    for column in columns:
+        if not isinstance(column, dict):
+            raise CompileError(_("Every column must be an object"))
+        widths.append(_column_width(column))
+    heights = []
+    for row in rows:
+        row = _check_keys(row, ("height",), _("grid row"))
+        height = row.get("height")
+        heights.append(
+            _number(height, *ROW_HEIGHT, what=_("Row height (mm)")) if height else None
+        )
+    preset, line = _grid_line(block.get("border"))
+    cells = block.get("children")
+    if not isinstance(cells, list):
+        raise CompileError(_("'children' must be a list"))
+    covered = {}
+    starts = {}
+    for index, cell in enumerate(cells):
+        if not isinstance(cell, dict) or cell.get("type") != "cell":
+            raise CompileError(_("The Grid block can only contain cells"))
+        try:
+            row, col = int(cell.get("row")), int(cell.get("col"))
+            rowspan, colspan = int(cell.get("rowspan", 1)), int(cell.get("colspan", 1))
+        except (TypeError, ValueError) as exc:
+            raise CompileError(_("Invalid cell position")) from exc
+        if (
+            row < 0
+            or col < 0
+            or rowspan < 1
+            or colspan < 1
+            or row + rowspan > n_rows
+            or col + colspan > n_cols
+        ):
+            raise CompileError(_("Cell outside the grid: row %(row)d, column %(col)d"),
+                               {"row": row + 1, "col": col + 1})
+        for r in range(row, row + rowspan):
+            for c in range(col, col + colspan):
+                if (r, c) in covered:
+                    raise CompileError(
+                        _("Overlapping cells at row %(row)d, column %(col)d"),
+                        {"row": r + 1, "col": c + 1},
+                    )
+                covered[(r, c)] = index
+        starts[(row, col)] = (index, cell, rowspan, colspan)
+    if len(covered) != n_rows * n_cols:
+        raise CompileError(_("The cells do not cover the whole grid"))
+
+    lines = ["<div%s>" % _style_attr(_margins_css(block.get("margins")), _align_css(block.get("align")))]
+    lines.append(
+        '<table class="o_rs_grid" style="width: 100%; table-layout: fixed; '
+        'border-collapse: collapse">'
+    )
+    if any(widths):
+        lines.append(
+            "<colgroup>%s</colgroup>"
+            % "".join("<col%s/>" % _style_attr(w) for w in widths)
+        )
+    for r in range(n_rows):
+        lines.append("<tr%s>" % _style_attr("height: %gmm" % heights[r] if heights[r] else ""))
+        for c in range(n_cols):
+            if (r, c) not in starts:
+                continue
+            index, cell, rowspan, colspan = starts[(r, c)]
+            own = cell.get("borders")
+            if own is None:
+                sides = _grid_preset_sides(preset, r, c, rowspan, colspan, n_rows, n_cols)
+            else:
+                own = _check_keys(own, MARGIN_SIDES, _("cell borders"))
+                if any(not isinstance(v, bool) for v in own.values()):
+                    raise CompileError(_("The cell borders must be true or false"))
+                sides = {side for side, value in own.items() if value}
+            valign = cell.get("valign") or "top"
+            if valign not in VALIGNS:
+                raise CompileError(_("Vertical alignment not allowed: %r"), valign)
+            background = _color(cell.get("background"), _("cell background"))
+            css = [
+                "border: 0",
+                *("border-%s: %s" % (side, line) for side in MARGIN_SIDES if side in sides),
+                "vertical-align: %s" % valign,
+                _margins_css(cell.get("margins")) or "padding: 0",
+                _align_css(cell.get("align")),
+                "background-color: %s" % background if background else "",
+            ]
+            cell_path = "%s.%d" % (tree_path, index) if tree_path else str(index)
+            marks = ""
+            if ctx.annotate:
+                marks = (
+                    ' class="o_rs_cv_block o_rs_cv_cell" data-rs-path="%s" '
+                    'data-rs-type="cell"' % cell_path
+                )
+            children = _render_children(
+                cell.get("children", []), model, var, depth + 2, ctx, cell_path
+            )
+            children = children or _empty_placeholder(children, ctx, _("Empty cell"))
+            spans = ""
+            if rowspan > 1:
+                spans += ' rowspan="%d"' % rowspan
+            if colspan > 1:
+                spans += ' colspan="%d"' % colspan
+            lines.extend(
+                ["<td%s%s%s>" % (marks, spans, _style_attr(*css))] + children + ["</td>"]
+            )
+        lines.append("</tr>")
+    lines += ["</table>", "</div>"]
+    return lines
 
 
 def _render_columns(block, model, var, depth, ctx, tree_path):

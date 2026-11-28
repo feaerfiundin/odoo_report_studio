@@ -484,6 +484,66 @@ class TestCompiler(unittest.TestCase):
         arch = self._annotated([{"type": "section", "position": "header", "height": 25, "children": []}])
         self.assertIn('<div class="o_rs_cv_repeat">Repeated at the top of every page (25 mm)</div>', arch)
 
+    # ----- grid -----
+
+    def _grid(self, rows=2, cols=3, **extra):
+        cells = [{"type": "cell", "row": r, "col": c, "children": []}
+                 for r in range(rows) for c in range(cols)]
+        return dict({"type": "grid", "columns": [{"width": round(100 / cols)} for _c in range(cols)],
+                     "rows": [{} for _r in range(rows)], "border": {"preset": "all"},
+                     "children": cells}, **extra)
+
+    def test_grid_cells_with_blocks_and_merge(self):
+        grid = self._grid(rows=2, cols=3)
+        # first row: a cell over two columns, then one cell; second row: three cells
+        grid["children"] = [
+            {"type": "cell", "row": 0, "col": 0, "colspan": 2,
+             "children": [{"type": "text", "content": "Date:"}, {"type": "field", "path": "name"}]},
+            {"type": "cell", "row": 0, "col": 2, "background": "#eeeeee", "valign": "middle",
+             "children": []},
+        ] + [{"type": "cell", "row": 1, "col": c, "children": []} for c in range(3)]
+        grid["rows"][1] = {"height": 12}
+        xml = compile_([grid])
+        self.assertIn('<table class="o_rs_grid" style="width: 100%; table-layout: fixed; border-collapse: collapse">', xml)
+        self.assertIn('<colgroup><col style="width: 33%"/><col style="width: 33%"/><col style="width: 33%"/></colgroup>', xml)
+        self.assertIn('<td colspan="2" style="border: 0; border-top: 1px solid #333333;', xml)
+        self.assertIn('<span t-field="o.name"/>', xml)
+        self.assertIn("background-color: #eeeeee", xml)
+        self.assertIn('<tr style="height: 12mm">', xml)
+        self.assertEqual(xml.count("<td"), 5)
+        etree_ok(xml)
+
+    def test_grid_borders_scheme_and_own_sides(self):
+        grid = self._grid(rows=2, cols=2, border={"preset": "outer", "width": 2})
+        grid["children"][3]["borders"] = {"bottom": True, "top": False}
+        xml = compile_([grid])
+        line = "2px solid #333333"
+        tds = xml.split("<td")[1:]
+        self.assertIn("border-top: %s; border-left: %s" % (line, line), tds[0])       # top left: outer sides
+        self.assertNotIn("border-right", tds[0])
+        self.assertIn("border-bottom: %s; vertical-align" % line, tds[3])             # own sides: only bottom
+        self.assertNotIn("border-right", tds[3])
+
+    def test_grid_validated(self):
+        overlap = self._grid(rows=1, cols=2)
+        overlap["children"][0]["colspan"] = 2
+        hole = self._grid(rows=1, cols=2)
+        hole["children"].pop()
+        outside = self._grid(rows=1, cols=2)
+        outside["children"][1]["col"] = 5
+        for grid in (overlap, hole, outside, self._grid(cols=13), dict(self._grid(), rows=[]),
+                     dict(self._grid(), border={"preset": "zigzag"})):
+            with self.assertRaises(compiler.CompileError):
+                compile_([grid])
+        with self.assertRaises(compiler.CompileError):
+            compile_([{"type": "cell", "row": 0, "col": 0, "children": []}])
+
+    def test_grid_cells_selectable_in_editor(self):
+        arch = self._annotated([self._grid(rows=1, cols=2)])
+        self.assertIn('class="o_rs_cv_block o_rs_cv_cell" data-rs-path="0.1" data-rs-type="cell"', arch)
+        self.assertIn("Empty cell", arch)
+        etree_ok(arch)
+
     # ----- table style -----
 
     def _table(self, **extra):

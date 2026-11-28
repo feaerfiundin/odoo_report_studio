@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 16:26+0000\n"
-"PO-Revision-Date: 2026-11-28 16:26+0000\n"
+"POT-Creation-Date: 2026-11-28 20:30+0000\n"
+"PO-Revision-Date: 2026-11-28 20:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -101,6 +101,18 @@ msgstr ""
 msgid ""
 "A block on a linked model (e.g. a contact) can be used in every document "
 "that has a field towards that model."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A cell can only be inside a Grid block"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "A cell can replace the scheme with its own sides (select the cell)."
 msgstr ""
 
 #. module: report_studio
@@ -340,6 +352,12 @@ msgid "Borders"
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Borders of the cells"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Bottom"
@@ -361,6 +379,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "CSS Class"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Cell"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Cell outside the grid: row %(row)d, column %(col)d"
 msgstr ""
 
 #. module: report_studio
@@ -406,6 +436,14 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid ""
+"Click a cell in the page to add blocks to it, merge it with the next ones or"
+" set its borders and background."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
 "Click: the block goes inside the selected one (Section, Column, Condition) "
 "or after it. Or drag it into the page."
 msgstr ""
@@ -424,6 +462,12 @@ msgstr ""
 #: code:addons/report_studio/models/rs_report.py:0
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Column"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Column widths"
 msgstr ""
 
 #. module: report_studio
@@ -684,6 +728,12 @@ msgstr ""
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
+msgid "Empty cell"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
 msgid "Empty column"
 msgstr ""
 
@@ -825,6 +875,12 @@ msgid "Grey text"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Grid"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Header"
@@ -949,6 +1005,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid border sides: %r"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Invalid cell position"
 msgstr ""
 
 #. module: report_studio
@@ -1204,6 +1266,18 @@ msgid "Maximum block depth exceeded"
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Merge with the next columns"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Merge with the next rows"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Middle of the cell"
@@ -1264,6 +1338,14 @@ msgstr ""
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Modified by Me"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
+"More than 1: the cell is merged with the next ones (their blocks move into "
+"it). Back to 1: split."
 msgstr ""
 
 #. module: report_studio
@@ -1476,6 +1558,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Outer"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Overlapping cells at row %(row)d, column %(col)d"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Own borders (instead of the grid scheme)"
 msgstr ""
 
 #. module: report_studio
@@ -1839,6 +1933,18 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Row heights (mm)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Rows"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Save"
@@ -2134,6 +2240,12 @@ msgstr ""
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
+msgid "The Grid block can only contain cells"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
 msgid "The QWeb template is empty"
 msgstr ""
 
@@ -2143,6 +2255,12 @@ msgstr ""
 msgid ""
 "The active version (the printed one) cannot be deleted: activate another "
 "version first."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "The blocks added from the left column go into this cell."
 msgstr ""
 
 #. module: report_studio
@@ -2161,6 +2279,30 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The border must be an object"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The cell borders must be true or false"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "The cell would cut a merged cell: split that one first."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "The cell would go outside the grid."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The cells do not cover the whole grid"
 msgstr ""
 
 #. module: report_studio
@@ -2207,6 +2349,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The font must be an object"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The grid must have 1 to %d columns"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The grid must have 1 to %d rows"
 msgstr ""
 
 #. module: report_studio
@@ -2455,6 +2609,7 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Vertical alignment"
 msgstr ""
 
@@ -2555,6 +2710,18 @@ msgid "border"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "cell background"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "cell borders"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "choose the source first"
@@ -2612,6 +2779,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "greater than"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "grid borders"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "grid row"
 msgstr ""
 
 #. module: report_studio
@@ -2712,6 +2891,12 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "px"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "row %(row)s, column %(col)s"
 msgstr ""
 
 #. module: report_studio

@@ -11,6 +11,7 @@ import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
 import { addColumn, ensureWidths, removeColumn, setWidth, totalWidth } from "./column_widths";
+import { setSize as setGridSize, setSpan as setCellSpan } from "./grid_layout";
 import { FieldSelector } from "./field_selector";
 import { TableStyleDialog, cleanTableStyle } from "./table_style_dialog";
 import { LinkDialog, SaveBlockDialog, SaveDialog, VersionsDialog } from "./editor_dialogs";
@@ -36,6 +37,7 @@ const BLOCK_GROUPS = [
             { type: "text", icon: "fa-font" },
             { type: "field", icon: "fa-database" },
             { type: "table", icon: "fa-table" },
+            { type: "grid", icon: "fa-th" },
         ],
     },
     {
@@ -51,11 +53,30 @@ const BLOCK_GROUPS = [
     },
 ];
 // Blocks with the 4 inner margins (mm).
-const MARGIN_TYPES = ["section", "columns", "column", "table"];
+const MARGIN_TYPES = ["section", "columns", "column", "table", "grid", "cell"];
 const MARGIN_SIDES = ["top", "right", "bottom", "left"];
 const COLUMN_COUNTS = [2, 3, 4];
 // Text alignment: empty = as the container (the document is left aligned).
-const ALIGN_TYPES = ["text", "field", "section", "columns", "column", "table"];
+const ALIGN_TYPES = ["text", "field", "section", "columns", "column", "table", "grid", "cell"];
+// Blocks that only exist inside another one (no move, drag or delete).
+const FIXED_TYPES = ["column", "cell"];
+
+// Empty cell of a Grid block.
+const newCell = (row, col) => ({
+    _uid: nextUid(),
+    type: "cell",
+    row,
+    col,
+    rowspan: 1,
+    colspan: 1,
+    background: "",
+    valign: "top",
+    align: "",
+    borders: null,
+    margins: { top: 1, right: 1, bottom: 1, left: 1 },
+    children: [],
+});
+const newGridBorder = () => ({ preset: "all", style: "solid", width: 1, color: "#333333" });
 const ALIGNMENTS = [
     ["left", "fa-align-left"],
     ["center", "fa-align-center"],
@@ -104,7 +125,7 @@ span.o_rs_cv_block { display: inline-block; min-width: 1em; }
 .o_rs_cv_invalid { background: #fff3cd; color: #856404; padding: 2px 6px; font-size: 12px; }
 .o_rs_cv_if_label { font-size: 11px; color: #714B67; }
 .o_rs_cv_if_false { font-size: 11px; color: #999; font-style: italic; }
-td.o_rs_cv_column { outline-offset: -2px; }
+td.o_rs_cv_column, td.o_rs_cv_cell { outline-offset: -2px; }
 .o_rs_cv_page_break { border-top: 2px dashed #714B67; color: #714B67; font-size: 11px; text-align: center; }
 .o_rs_cv_spacer { background: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(113, 75, 103, .06) 4px, rgba(113, 75, 103, .06) 8px); }
 .o_rs_cv_toolbar, .o_rs_cv_hover { position: absolute; z-index: 1000; display: flex; align-items: center; gap: 2px;
@@ -216,6 +237,11 @@ function baseBlock(type) {
             };
         case "if":
             return { ...base, path: "", op: "==", value: "", children: [] };
+        case "grid": {
+            const grid = { ...base, columns: [], rows: [], border: newGridBorder(), margins: zeroMargins(), children: [] };
+            setGridSize(grid, 2, 3, newCell, () => ({ _uid: nextUid() }));
+            return grid;
+        }
     }
     return base;
 }
@@ -234,6 +260,17 @@ function withUids(block) {
     }
     if (block.type === "field" && copy.label === undefined) copy.label = "";
     if (MARGIN_TYPES.includes(block.type)) copy.margins = { ...zeroMargins(), ...(block.margins || {}) };
+    if (block.type === "grid") {
+        copy.rows = (block.rows || []).map((row) => ({ height: row.height || null }));
+        copy.border = { ...newGridBorder(), preset: "none", ...(block.border || {}) };
+    }
+    if (block.type === "cell") {
+        copy.rowspan = block.rowspan || 1;
+        copy.colspan = block.colspan || 1;
+        copy.background = block.background || "";
+        copy.valign = block.valign || "top";
+        copy.borders = block.borders ? { top: false, right: false, bottom: false, left: false, ...block.borders } : null;
+    }
     if (block.type === "section") {
         const title = { ...newSectionTitle(), ...(block.title || {}) };
         title.translations = { ...(title.translations || {}) };
@@ -322,6 +359,18 @@ function cleanBlock(block) {
     }
     if (!out.align) delete out.align;
     if (!out.use_document) delete out.use_document;
+    if (block.type === "grid") {
+        out.rows = block.rows.map((row) => (Number(row.height) > 0 ? { height: Number(row.height) } : {}));
+        out.border = { ...block.border };
+    }
+    if (block.type === "cell") {
+        for (const key of ["rowspan", "colspan"]) {
+            if ((out[key] || 1) === 1) delete out[key];
+        }
+        if (!out.background) delete out.background;
+        if (!out.valign || out.valign === "top") delete out.valign;
+        if (!out.borders) delete out.borders;
+    }
     if (block.type === "if") out.value = parseLiteral(block.value);
     for (const key of FONT_KEYS[block.type] || []) {
         const font = cleanFont(block[key]);
@@ -930,6 +979,8 @@ export class ReportStudioApp extends Component {
         else if (block.type === "table") detail = block.source;
         else if (block.type === "if" && block.path) detail = `${block.path} ${block.op} ${block.value ?? ""}`;
         else if (block.type === "columns") detail = String(block.children.length);
+        else if (block.type === "grid") detail = `${block.rows.length} × ${block.columns.length}`;
+        else if (block.type === "cell") detail = _t("row %(row)s, column %(col)s", { row: block.row + 1, col: block.col + 1 });
         detail = (detail || "").trim();
         if (detail.length > 40) detail = detail.slice(0, 40) + "…";
         return detail ? `${name} · ${detail}` : name;
@@ -1013,7 +1064,7 @@ export class ReportStudioApp extends Component {
             tools.bar.style.display = "none";
             return;
         }
-        const isColumn = found.node.type === "column";
+        const isColumn = FIXED_TYPES.includes(found.node.type);
         tools.caption.textContent = this.blockCaption(found.node);
         tools.grip.style.display = tools.up.style.display = tools.down.style.display =
             tools.remove.style.display = isColumn ? "none" : "";
@@ -1035,8 +1086,8 @@ export class ReportStudioApp extends Component {
         const node = found.node;
         const rect = el.getBoundingClientRect();
         const ratio = rect.height ? (ev.clientY - rect.top) / rect.height : 0.5;
-        const container = Array.isArray(node.children) && node.type !== "columns";
-        if (node.type === "column" || (container && ratio > 0.25 && ratio < 0.75)) {
+        const container = Array.isArray(node.children) && !["columns", "grid"].includes(node.type);
+        if (FIXED_TYPES.includes(node.type) || (container && ratio > 0.25 && ratio < 0.75)) {
             return { list: node.children, index: node.children.length, el, mode: "inside" };
         }
         const after = ratio >= 0.5;
@@ -1049,7 +1100,7 @@ export class ReportStudioApp extends Component {
         const target = this.dropTarget(ev);
         const moving = payload.kind === "move" && findNode(this.state.definition.children, payload.uid);
         // A block cannot go inside itself; columns live only in Columns blocks.
-        if (!target || (moving && (moving.node.type === "column" || ownsList(moving.node, target.list)))) {
+        if (!target || (moving && (FIXED_TYPES.includes(moving.node.type) || ownsList(moving.node, target.list)))) {
             this.dropInfo = null;
             this.canvasTools.drop.style.display = "none";
             return;
@@ -1201,7 +1252,7 @@ export class ReportStudioApp extends Component {
         let target = this.state.definition.children;
         let index = null;
         const sel = this.selected;
-        if (sel && sel.children && sel.type !== "columns") {
+        if (sel && sel.children && !["columns", "grid"].includes(sel.type)) {
             target = sel.children; // inside Section, Condition, Column
         } else if (sel) {
             // after the selected block (a Columns block only accepts columns)
@@ -1266,7 +1317,7 @@ export class ReportStudioApp extends Component {
     // document model or on the model linked by a common many2one prefix.
     openSaveBlock() {
         const sel = this.selected;
-        if (!sel || sel.type === "column") return;
+        if (!sel || FIXED_TYPES.includes(sel.type)) return;
         const block = cleanBlock(sel);
         const paths = [];
         walkRootPaths(block, (b, key) => paths.push(b[key]));
@@ -1589,6 +1640,81 @@ export class ReportStudioApp extends Component {
         return this.labels.soon;
     }
 
+    // ----- grid -----
+
+    // The Grid block containing a cell.
+    gridOf(cell) {
+        const found = findNode(this.state.definition.children, cell._uid);
+        if (!found) return null;
+        const path = this.pathOfUid(cell._uid);
+        const parentUid = this.uidAtPath(path.split(".").slice(0, -1).join("."));
+        return findNode(this.state.definition.children, parentUid)?.node || null;
+    }
+
+    onGridSize(grid, key, ev) {
+        const value = Math.min(Math.max(parseInt(ev.target.value) || 1, 1), key === "rows" ? 50 : 12);
+        ev.target.value = value;
+        const rows = key === "rows" ? value : grid.rows.length;
+        const cols = key === "cols" ? value : grid.columns.length;
+        setGridSize(grid, rows, cols, newCell, () => ({ _uid: nextUid() }));
+        this.markDirty();
+    }
+
+    onGridRowHeight(grid, index, ev) {
+        const value = Number(ev.target.value);
+        grid.rows[index].height = value > 0 ? Math.min(value, 100) : null;
+        ev.target.value = grid.rows[index].height || "";
+        this.markDirty();
+    }
+
+    onCellSpan(cell, key, ev) {
+        const grid = this.gridOf(cell);
+        if (!grid) return;
+        const value = parseInt(ev.target.value) || 1;
+        const rowspan = key === "rowspan" ? value : cell.rowspan;
+        const colspan = key === "colspan" ? value : cell.colspan;
+        const error = setCellSpan(grid, cell, rowspan, colspan, newCell);
+        if (error) {
+            ev.target.value = cell[key];
+            this.notification.add(
+                error === "outside"
+                    ? _t("The cell would go outside the grid.")
+                    : _t("The cell would cut a merged cell: split that one first."),
+                { type: "warning" }
+            );
+            return;
+        }
+        this.markDirty();
+    }
+
+    // Own borders of a cell: on = its 4 sides instead of the grid scheme.
+    onCellOwnBorders(cell, ev) {
+        cell.borders = ev.target.checked ? { top: false, right: false, bottom: false, left: false } : null;
+        this.markDirty();
+    }
+
+    toggleCellBorder(cell, side) {
+        cell.borders[side] = !cell.borders[side];
+        this.markDirty();
+    }
+
+    onGridBorder(grid, key, ev) {
+        grid.border[key] = key === "width" ? Number(ev.target.value) : ev.target.value;
+        this.markDirty();
+    }
+
+    setGridPreset(grid, preset) {
+        grid.border.preset = preset;
+        this.markDirty();
+    }
+
+    get gridPresets() {
+        return ["all", "none", "outer", "horizontal", "vertical", "header"].map((key) => [
+            key,
+            this.labels.border_presets[key],
+        ]);
+    }
+
     // ----- section: label, borders, CSS classes -----
 
     // Color of the label (background / text); "" = none.
@@ -1659,7 +1785,7 @@ export class ReportStudioApp extends Component {
 
     // Move the selected block up (-1) or down (+1) among its siblings.
     moveSelected(direction) {
-        if (this.selected?.type === "column") return;
+        if (FIXED_TYPES.includes(this.selected?.type)) return;
         const found = findNode(this.state.definition.children, this.state.selectedUid);
         if (!found) return;
         const target = found.index + direction;
@@ -1669,7 +1795,7 @@ export class ReportStudioApp extends Component {
     }
 
     onDelete() {
-        if (this.selected?.type === "column") return;
+        if (FIXED_TYPES.includes(this.selected?.type)) return;
         const found = findNode(this.state.definition.children, this.state.selectedUid);
         if (!found) return;
         found.list.splice(found.index, 1);

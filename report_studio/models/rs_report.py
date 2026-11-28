@@ -501,6 +501,8 @@ class RsReport(models.Model):
                 "section": _("Section"),
                 "columns": _("Columns"),
                 "column": _("Column"),
+                "grid": _("Grid"),
+                "cell": _("Cell"),
                 "if": _("Condition"),
                 "separator": _("Separator"),
                 "spacer": _("Spacer"),

@@ -457,6 +457,24 @@ class TestRsReport(TransactionCase):
         plain = Report._build_wkhtmltopdf_args(paper, False, specific_paperformat_args={})
         self.assertEqual(float(plain[plain.index("--margin-top") + 1]), paper.margin_top)
 
+    def test_grid_saved_and_rendered(self):
+        order = self._sale_order()
+        cells = [
+            {"type": "cell", "row": 0, "col": 0, "colspan": 2, "background": "#eeeeee",
+             "children": [{"type": "text", "content": "Order:"}, {"type": "field", "path": "name"}]},
+            {"type": "cell", "row": 1, "col": 0, "borders": {"bottom": True}, "children": []},
+            {"type": "cell", "row": 1, "col": 1, "children": []},
+        ]
+        definition = json.dumps({"children": [{
+            "type": "grid", "columns": [{"width": 60}, {"width": 40}], "rows": [{}, {"height": 15}],
+            "border": {"preset": "outer"}, "children": cells}]})
+        version = self.report._create_version(definition)
+        self.assertIn('colspan="2"', version.arch)
+        html = self.report.render_canvas(definition, order.id)
+        self.assertIn(order.name, html)
+        self.assertIn('data-rs-type="cell"', html)
+        self.assertIn("height: 15mm", html)
+
     def _sale_order(self):
         partner = self.env["res.partner"].create({"name": "Preview customer"})
         return self.env["sale.order"].create({"partner_id": partner.id})
