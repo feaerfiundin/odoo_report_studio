@@ -23,6 +23,7 @@
         "web.assets_backend": [
             "report_studio/static/src/js/column_widths.js",
             "report_studio/static/src/js/grid_layout.js",
+            "report_studio/static/src/js/company_color.js",
             "report_studio/static/src/js/field_selector.js",
             "report_studio/static/src/js/table_style_dialog.js",
             "report_studio/static/src/js/editor_dialogs.js",

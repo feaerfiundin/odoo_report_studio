@@ -4,6 +4,7 @@
 import { Component, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
+import { CompanyColorInput } from "./company_color";
 
 const BORDER_STYLES = ["solid", "double", "dashed", "dotted"];
 const PRESETS = ["all", "none", "outer", "horizontal", "vertical", "header"];
@@ -50,7 +51,7 @@ export function cleanTableStyle(style, keepLine = false) {
 // scheme and per column, row heights. Changes are applied on "Apply".
 export class TableStyleDialog extends Component {
     static template = "report_studio.TableStyleDialog";
-    static components = { Dialog };
+    static components = { Dialog, CompanyColorInput };
     static props = {
         close: Function,
         block: Object,

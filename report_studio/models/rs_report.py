@@ -11,7 +11,7 @@ from odoo.addons.base.models.ir_qweb import QWebException
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.safe_eval import test_python_expr
 
-from ..lib.compiler import CompileError, compile_templates
+from ..lib.compiler import CompileError, compile_layout_templates, compile_templates
 
 EMPTY_DEFINITION = json.dumps({"children": []})
 
@@ -62,7 +62,12 @@ class RsReport(models.Model):
     # chatter, archive), without print action: its content is copied into the
     # reports (custom content of the editor toolbox).
     report_kind = fields.Selection(
-        [("report", "Report"), ("block", "Reusable Block"), ("template", "Template")],
+        [
+            ("report", "Report"),
+            ("block", "Reusable Block"),
+            ("template", "Template"),
+            ("layout", "Document Layout"),
+        ],
         string="Type",
         default="report",
         required=True,
@@ -303,6 +308,12 @@ class RsReport(models.Model):
         for vals in vals_list:
             vals = dict(vals)
             definition, comment = default_definition, default_comment
+            kind = vals.get("report_kind") or self.env.context.get("default_report_kind")
+            if kind == "layout":
+                # Document layouts always work on the company, with their zones.
+                vals["model_id"] = self._get_model("res.company").id
+                if not self.env.context.get("rs_initial_definition"):
+                    definition = json.dumps(self._default_layout_definition())
             source = vals.pop("setup_source", False)
             if vals.get("source_report_id"):
                 source = "report:%s" % vals["source_report_id"]
@@ -497,6 +508,19 @@ class RsReport(models.Model):
         Errors are raised as UserError, in the user language.
         """
         self.ensure_one()
+        if self.report_kind == "layout":
+            try:
+                return compile_layout_templates(
+                    definition,
+                    report_key,
+                    resolver=self._resolve_field,
+                    annotate=annotate,
+                    gettext=self._gettext,
+                )
+            except CompileError as exc:
+                raise UserError(
+                    self.env._("Invalid document layout: %s", exc.translate(self._gettext))
+                ) from exc
         try:
             return compile_templates(
                 definition,
@@ -731,6 +755,32 @@ class RsReport(models.Model):
                 "spacer": _("Spacer"),
                 "page_break": _("Page Break"),
                 "template": _("Template"),
+                "shape": _("Shape"),
+                "page_number": _("Page Number"),
+                "zone": _("Zone"),
+                "doc_content": _("Document Content"),
+                "layout_group": _("Document Layout"),
+                # Default text of a new Page Number block ("Page 1 / 3").
+                "page_word": _("Page"),
+            },
+            "zones": {
+                "header": _("Header (every page)"),
+                "before": _("Before the document"),
+                "after": _("After the document"),
+                "footer": _("Footer (every page)"),
+            },
+            "shapes": {
+                "wave": _("Wave"),
+                "bubbles": _("Bubbles"),
+                "diagonal": _("Diagonal band"),
+                "band": _("Straight band"),
+                "svg": _("SVG image (imported)"),
+            },
+            "company_colors": {
+                "primary": _("Primary color of the company"),
+                "secondary": _("Secondary color of the company"),
+                "primary_value": self.env.company.primary_color or "#000000",
+                "secondary_value": self.env.company.secondary_color or "#000000",
             },
             "margins": {
                 "top": _("Top"),

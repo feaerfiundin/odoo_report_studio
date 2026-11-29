@@ -125,6 +125,7 @@ compiler never translates by itself: the caller passes a ``gettext`` function
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 MAX_DEPTH = 10
@@ -166,6 +167,35 @@ SECTION_HALIGNS = ("left", "center", "right")
 SECTION_HEIGHT = (1, 400)  # mm
 SECTION_POSITIONS = ("flow", "header", "footer")
 GRID_MAX = (50, 12)  # rows, columns
+# Colors of the company (Configure Document Layout): a token in the compiled
+# attributes, turned into t-attf-* attributes reading rs_company at print time.
+COMPANY_COLORS = {"primary": "__RS_PRIMARY__", "secondary": "__RS_SECONDARY__"}
+COMPANY_COLOR_EXPR = {
+    "__RS_PRIMARY__": "{{rs_company.primary_color or '#000000'}}",
+    "__RS_SECONDARY__": "{{rs_company.secondary_color or '#000000'}}",
+}
+COMPANY_COLOR_ATTR_RE = re.compile(
+    r'(?<=\s)([A-Za-z_:-]+)="([^"]*__RS_(?:PRIMARY|SECONDARY)__[^"]*)"'
+)
+# Shape block: simple parametric shapes or an imported SVG.
+SHAPES = ("wave", "bubbles", "diagonal", "band", "svg")
+SHAPE_HEIGHT = (1, 300)  # mm
+SHAPE_WIDTH = (1, 100)  # %
+SHAPE_OPACITY = (0.05, 1)
+MAX_SVG = 300000  # characters
+SVG_NS = "http://www.w3.org/2000/svg"
+XLINK_NS = "http://www.w3.org/1999/xlink"
+SVG_FORBIDDEN = {
+    "script", "foreignobject", "iframe", "object", "embed", "audio", "video",
+    "canvas", "animate", "animatemotion", "animatetransform", "set", "handler",
+    "listener", "a", "style",
+}
+SVG_SAFE_HREF_RE = re.compile(r"^(#|data:image/(png|jpe?g|gif);base64,)", re.I)
+SVG_COLOR_STYLE_RE = re.compile(r"(?<![-\w])(fill|stroke)\s*:\s*([^;]+)")
+IMAGE_HEIGHT = (1, 200)  # mm, images (binary fields)
+# Document layouts (Configure Document Layout of Odoo): fixed zones.
+LAYOUT_ZONES = ("header", "before", "after", "footer")
+LAYOUT_MODEL = "res.company"
 
 
 class _Term(str):
@@ -218,9 +248,13 @@ class CompileError(ValueError):
 
 
 class _Context:
-    def __init__(self, resolver, annotate=False, gettext=None, root_model=None, templates=None):
+    def __init__(self, resolver, annotate=False, gettext=None, root_model=None, templates=None,
+                 layout=False):
         self.resolver = resolver
         self.templates = templates
+        # Document layout: zones allowed, company fields guarded (the preview
+        # of Configure Document Layout renders it on the wizard).
+        self.layout = layout
         self.annotate = annotate
         self.gettext = gettext or _identity
         self.root_model = root_model
@@ -518,6 +552,48 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
     if btype == "template":
         return _render_template_ref(block, model, var, depth, ctx)
 
+    if btype == "shape":
+        return _render_shape(block, ctx)
+
+    if btype == "page_number":
+        label = block.get("label") or ""
+        if not isinstance(label, str) or len(label) > MAX_LABEL:
+            raise CompileError(_("Invalid page number label"))
+        translations = _translations(block.get("translations"), MAX_LABEL, _("label"))
+        numbers = (
+            "<span>1</span> / <span>1</span>"
+            if ctx.annotate
+            else '<span class="page"/> / <span class="topage"/>'
+        )
+        return [
+            '<div class="o_rs_page_number text-nowrap"%s>%s %s</div>'
+            % (
+                _style_attr(_align_css(block.get("align")), _font_css(block.get("font"))),
+                _by_lang(label, translations, escape),
+                numbers,
+            )
+        ]
+
+    if btype == "zone":
+        if not ctx.layout or depth != 0:
+            raise CompileError(_("Zones exist only in document layouts"))
+        if block.get("zone") not in LAYOUT_ZONES:
+            raise CompileError(_("Unknown zone: %r"), block.get("zone"))
+        children = block.get("children", [])
+        return _empty_placeholder(
+            children, ctx, _("Empty zone: add blocks from the left column")
+        ) + _render_children(children, model, var, depth + 1, ctx, tree_path)
+
+    if btype == "doc_content":
+        if not ctx.layout or depth != 0:
+            raise CompileError(_("The document content exists only in document layouts"))
+        lines = [
+            '<t t-call="web.address_layout"/>',
+            '<h2 t-out="layout_document_title"/>',
+            '<t t-out="0"/>',
+        ]
+        return lines
+
     if btype == "separator":
         style = block.get("style", "solid")
         if style not in SEPARATOR_STYLES:
@@ -579,12 +655,31 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
 
     if btype == "field":
         path = block.get("path")
-        _check_path(path, model, ctx)
-        value = '<span t-field="%s.%s"%s/>' % (
-            var,
-            path,
-            _style_attr(_font_css(block.get("font"))),
-        )
+        ftype, comodel = _check_path(path, model, ctx)
+        if not isinstance(block.get("address", False), bool):
+            raise CompileError(_("'address' must be true or false"))
+        if ftype == "binary":
+            # Images (e.g. the company logo).
+            height = _number(
+                block.get("height") or 15, *IMAGE_HEIGHT, what=_("Image height (mm)")
+            )
+            value = (
+                '<img t-if="%(v)s.%(p)s" t-att-src="image_data_uri(%(v)s.%(p)s)" '
+                'style="max-height: %(h)gmm; max-width: 100%%" alt=""/>'
+                % {"v": var, "p": path, "h": height}
+            )
+        elif block.get("address") and ftype == "many2one" and comodel == "res.partner":
+            value = (
+                '<span t-field="%s.%s" t-options="{\'widget\': \'contact\', '
+                "'fields': ['address', 'name'], 'no_marker': True}\"%s/>"
+                % (var, path, _style_attr(_font_css(block.get("font"))))
+            )
+        else:
+            value = '<span t-field="%s.%s"%s/>' % (
+                var,
+                path,
+                _style_attr(_font_css(block.get("font"))),
+            )
         label = block.get("label") or ""
         if not isinstance(label, str) or len(label) > MAX_LABEL:
             raise CompileError(_("Invalid field label"))
@@ -603,6 +698,10 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
         align = _align_css(block.get("align"))
         if align:
             value = '<div style="%s">%s</div>' % (align, value)
+        if ctx.layout and var == "company":
+            # The preview of Configure Document Layout renders the layout on
+            # the wizard, which has only some of the company fields.
+            value = "<t t-if=\"'%s' in company._fields\">%s</t>" % (path.split(".")[0], value)
         return [value]
 
     if btype == "table":
@@ -640,6 +739,145 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
         return ['<t t-if="%s">' % _attr(expression)] + children + ["</t>"]
 
     raise CompileError(_("Unknown block type: %r"), btype)
+
+
+def _svg_local(tag):
+    return tag.rsplit("}", 1)[-1].lower() if isinstance(tag, str) else ""
+
+
+def _clean_svg(text, recolor=None):
+    """Imported SVG without scripts, events, external links and entities;
+    recolor: fill / stroke colors replaced by this color."""
+    if not isinstance(text, str) or not text.strip():
+        raise CompileError(_("The SVG image is empty"))
+    if len(text) > MAX_SVG:
+        raise CompileError(_("The SVG image is too large"))
+    if "<!DOCTYPE" in text.upper() or "<!ENTITY" in text.upper():
+        raise CompileError(_("SVG images with DOCTYPE or entities are not allowed"))
+    try:
+        root = ET.fromstring(text.strip())
+    except ET.ParseError as exc:
+        raise CompileError(_("Invalid SVG image: %s"), str(exc)) from exc
+    if _svg_local(root.tag) != "svg":
+        raise CompileError(_("The file is not an SVG image"))
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for element in list(root.iter()):
+        if _svg_local(element.tag) in SVG_FORBIDDEN or not isinstance(element.tag, str):
+            parent = parents.get(element)
+            if parent is not None:
+                parent.remove(element)
+            continue
+        for name in list(element.attrib):
+            local = _svg_local(name)
+            value = element.attrib[name]
+            lowered = value.lower().replace(" ", "")
+            if (
+                local.startswith("on")
+                or (local == "href" and not SVG_SAFE_HREF_RE.match(value.strip()))
+                or "javascript:" in lowered
+                or "expression(" in lowered
+                or ("url(" in lowered and "url(#" not in lowered)
+                or local.startswith("t-")
+            ):
+                del element.attrib[name]
+        if recolor:
+            for key in ("fill", "stroke"):
+                value = element.get(key)
+                if value and value.strip().lower() not in ("none", "transparent") \
+                        and not value.strip().startswith("url("):
+                    element.set(key, recolor)
+            style = element.get("style")
+            if style:
+                element.set("style", SVG_COLOR_STYLE_RE.sub(
+                    lambda m: m.group(0) if m.group(2).strip().lower() in ("none", "transparent")
+                    or m.group(2).strip().startswith("url(") else "%s: %s" % (m.group(1), recolor),
+                    style,
+                ))
+    # The image fills the box of the block, keeping its proportions.
+    width, height = root.get("width"), root.get("height")
+    if not root.get("viewBox") and width and height:
+        try:
+            root.set("viewBox", "0 0 %g %g" % (float(width.rstrip("px")), float(height.rstrip("px"))))
+        except ValueError:
+            pass
+    root.set("width", "100%")
+    root.set("height", "100%")
+    ET.register_namespace("", SVG_NS)
+    ET.register_namespace("xlink", XLINK_NS)
+    if recolor and _svg_local(root.tag) == "svg" and not root.get("fill"):
+        root.set("fill", recolor)
+    arch = ET.tostring(root, encoding="unicode")
+    if "<" + "t " in arch or " t-" in arch:
+        raise CompileError(_("The SVG image contains QWeb directives"))
+    return arch
+
+
+def _shape_svg(shape, color, color2, opacity, flip, mirror):
+    """Parametric shape on a 1000 x 100 box, stretched to the block."""
+    fill = 'fill="%s" fill-opacity="%g"' % (color, opacity)
+    fill2 = 'fill="%s" fill-opacity="%g"' % (color2 or color, opacity)
+    body = {
+        "wave": '<path d="M0 0H1000V55C850 95 650 25 450 60C280 90 120 80 0 50Z" %s/>' % fill,
+        "bubbles": (
+            '<ellipse cx="930" cy="15" rx="110" ry="85" %s/>'
+            '<ellipse cx="790" cy="0" rx="60" ry="45" %s/>'
+            '<ellipse cx="60" cy="100" rx="90" ry="60" %s/>' % (fill2, fill, fill2)
+        ),
+        "diagonal": '<polygon points="0,0 1000,0 1000,30 0,100" %s/>' % fill,
+        "band": '<rect x="0" y="0" width="1000" height="100" %s/>' % fill,
+    }[shape]
+    transforms = []
+    if mirror:
+        transforms.append("translate(1000,0) scale(-1,1)")
+    if flip:
+        transforms.append("translate(0,100) scale(1,-1)")
+    if transforms:
+        body = '<g transform="%s">%s</g>' % (" ".join(transforms), body)
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 100" '
+        'preserveAspectRatio="none" width="100%%" height="100%%">%s</svg>' % body
+    )
+
+
+def _render_shape(block, ctx):
+    shape = block.get("shape", "wave")
+    if shape not in SHAPES:
+        raise CompileError(_("Shape not allowed: %r"), shape)
+    height = _number(block.get("height", 20), *SHAPE_HEIGHT, what=_("Shape height (mm)"))
+    width = _number(block.get("width", 100), *SHAPE_WIDTH, what=_("Shape width (%)"))
+    opacity = block.get("opacity", 1)
+    if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not (
+        SHAPE_OPACITY[0] <= opacity <= SHAPE_OPACITY[1]
+    ):
+        raise CompileError(_("Invalid shape opacity: %r"), opacity)
+    for key in ("flip", "mirror", "behind", "recolor"):
+        if not isinstance(block.get(key, False), bool):
+            raise CompileError(_("'%s' must be true or false"), key)
+    color = _color(block.get("color"), _("shape")) or "#000000"
+    color2 = _color(block.get("color2"), _("shape"))
+    if shape == "svg":
+        svg = _clean_svg(block.get("svg"), recolor=color if block.get("recolor") else None)
+    else:
+        svg = _shape_svg(shape, color, color2, opacity, block.get("flip"), block.get("mirror"))
+    halign = block.get("align") or "left"
+    if halign not in SECTION_HALIGNS:
+        raise CompileError(_("Alignment not allowed: %r"), halign)
+    margin = {"left": "", "center": "margin-left: auto; margin-right: auto",
+              "right": "margin-left: auto"}[halign]
+    opacity_css = "opacity: %g" % opacity if shape == "svg" and opacity < 1 else ""
+    box = _style_attr(
+        "height: %gmm" % height, "width: %g%%" % width, margin, opacity_css, "line-height: 0"
+    )
+    if block.get("behind"):
+        # Behind the next content: no room taken in the flow.
+        return [
+            '<div class="o_rs_shape_behind" style="position: relative; height: 0">',
+            '<div style="position: absolute; top: 0; left: 0; right: 0; z-index: -1">',
+            "<div%s>%s</div>" % (box, svg),
+            "</div>",
+            "</div>",
+        ]
+    return ["<div%s>%s</div>" % (box, svg)]
 
 
 def _render_template_ref(block, model, var, depth, ctx):
@@ -685,11 +923,27 @@ def _color(value, what):
     """Validated #RRGGBB color, or "" when missing."""
     if value in (None, ""):
         return ""
+    if value in COMPANY_COLORS:
+        return COMPANY_COLORS[value]
     if not isinstance(value, str) or not COLOR_RE.match(value):
         raise CompileError(
             _("Invalid color for %(what)s: %(value)r"), {"what": what, "value": value}
         )
     return value
+
+
+def _company_colors(arch):
+    """Attributes using the company colors become t-attf-* attributes."""
+
+    def replace(match):
+        name, value = match.groups()
+        for token, expr in COMPANY_COLOR_EXPR.items():
+            value = value.replace(token, expr)
+        if not name.startswith("t-attf-"):
+            name = "t-attf-" + name
+        return '%s="%s"' % (name, value)
+
+    return COMPANY_COLOR_ATTR_RE.sub(replace, arch)
 
 
 def _border_css(border):
@@ -1406,7 +1660,105 @@ def compile_fragment(definition, model, key, resolver=None, gettext=None):
         raise CompileError(_("A template cannot be free QWeb"))
     ctx = _Context(resolver, gettext=gettext, root_model=model)
     body = _render_children(definition.get("children", []), model, "o", 0, ctx)
-    return "\n".join(['<t t-name="%s">' % key] + body + ["</t>"])
+    return _company_colors("\n".join(['<t t-name="%s">' % key] + body + ["</t>"]))
+
+
+# Company of the printed document, for the company colors.
+RS_COMPANY = (
+    '<t t-set="rs_company" t-value="(o.company_id.sudo() if \'company_id\' in o '
+    'and o.company_id else res_company)"/>'
+)
+
+
+def _layout_parts(definition, ctx):
+    """Rendered zones of a document layout {zone: lines} and the document content."""
+    children = definition.get("children", [])
+    if not isinstance(children, list):
+        raise CompileError(_("'children' must be a list"))
+    kinds = [c.get("zone") if c.get("type") == "zone" else c.get("type")
+             for c in children if isinstance(c, dict)]
+    if len(kinds) != len(children) or any(k not in LAYOUT_ZONES + ("doc_content",) for k in kinds):
+        raise CompileError(
+            _("A document layout contains only its zones and the document content")
+        )
+    if len(set(kinds)) != len(kinds) or "doc_content" not in kinds:
+        raise CompileError(_("Each zone and the document content must appear once"))
+    parts = dict.fromkeys(LAYOUT_ZONES + ("doc_content",), [])
+    render = _render_annotated if ctx.annotate else _render_block
+    for index, (kind, child) in enumerate(zip(kinds, children)):
+        parts[kind] = render(child, LAYOUT_MODEL, "company", 0, ctx, str(index))
+    return parts
+
+
+def compile_layout(definition, key, resolver=None, annotate=False, gettext=None):
+    """Document layout for Configure Document Layout: like
+    web.external_layout_standard (header, article with the address, title
+    and document, footer) with the zones of the definition. The company is
+    ``company`` (in the preview of the wizard: the wizard itself)."""
+    definition = _parse(definition, key)
+    if definition.get("mode") == "qweb":
+        raise CompileError(_("A document layout cannot be free QWeb"))
+    ctx = _Context(resolver, annotate=annotate, gettext=gettext, root_model=LAYOUT_MODEL,
+                   layout=True)
+    parts = _layout_parts(definition, ctx)
+    lines = (
+        [
+            '<t t-name="%s">' % key,
+            '<t t-set="rs_company" t-value="company"/>',
+            '<div t-attf-class="header o_company_#{company.id}_layout">',
+        ]
+        + parts["header"]
+        + [
+            "</div>",
+            '<t t-set="layout_background_url" t-value="\'data:image/png;base64,%s\' % '
+            "company.layout_background_image.decode('utf-8') if company.layout_background_image "
+            "and company.layout_background == 'Custom' else '/base/static/img/demo_logo_report.png' "
+            "if company.layout_background == 'Demo logo' else ''\"/>",
+            '<div t-attf-class="article o_report_layout_standard o_table_standard '
+            "o_company_#{company.id}_layout o_snail_mail {{'o_report_layout_background' "
+            "if company.layout_background != 'Blank' else ''}}\" "
+            "t-attf-style=\"{{ 'background-image: url(%s);' % layout_background_url "
+            "if layout_background_url else '' }}\" "
+            't-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id" '
+            "t-att-data-oe-lang=\"o and o.env.context.get('lang')\">",
+        ]
+        + parts["before"]
+        + parts["doc_content"]
+        + parts["after"]
+        + [
+            "</div>",
+            "<div t-attf-class=\"footer o_company_#{company.id}_layout "
+            "{{report_type != 'pdf' and 'mt-auto'}}\">",
+        ]
+        + parts["footer"]
+        + ["</div>", "</t>"]
+    )
+    return _company_colors("\n".join(lines))
+
+
+def compile_layout_templates(definition, report_key, resolver=None, annotate=False, gettext=None):
+    """Templates of a version of a document layout: the layout and a page
+    showing it on a company (editor view, QWeb tab), with a sample content in
+    place of the document."""
+    layout_key = "%s_layout" % report_key
+    layout = compile_layout(definition, layout_key, resolver=resolver, annotate=annotate,
+                            gettext=gettext)
+    sample = escape((gettext or _identity)(_("Content of the document (e.g. the lines of an invoice)")))
+    main = "\n".join(
+        [
+            '<t t-name="%s">' % report_key,
+            '<t t-call="web.html_container">',
+            '<t t-foreach="docs" t-as="company">',
+            '<t t-set="o" t-value="company"/>',
+            '<t t-call="%s">' % layout_key,
+            '<div class="page"><div class="o_rs_layout_sample">%s</div></div>' % sample,
+            "</t>",
+            "</t>",
+            "</t>",
+            "</t>",
+        ]
+    )
+    return [(report_key, main), (layout_key, layout)]
 
 
 def compile_templates(
@@ -1458,11 +1810,12 @@ def compile_templates(
                 '<t t-foreach="docs" t-as="o">',
                 # Language of the translated texts: the print language.
                 '<t t-set="rs_lang" t-value="lang"/>',
+                RS_COMPANY,
             ]
             + page
             + ["</t>", "</t>", "</t>"]
         )
-        return [(report_key, "\n".join(lines))]
+        return [(report_key, _company_colors("\n".join(lines)))]
 
     # Customer language: the page is a separate template called with t-lang
     # (the content of a t-call would be rendered in the caller's language).
@@ -1473,13 +1826,14 @@ def compile_templates(
             '<t t-call="web.html_container">',
             '<t t-foreach="docs" t-as="o">',
             '<t t-set="rs_lang" t-value="o.%s.lang or lang"/>' % lang_field,
+            RS_COMPANY,
             '<t t-call="%s" t-lang="rs_lang"/>' % document_key,
             "</t>",
             "</t>",
             "</t>",
         ]
     )
-    document = "\n".join(['<t t-name="%s">' % document_key] + page + ["</t>"])
+    document = _company_colors("\n".join(['<t t-name="%s">' % document_key] + page + ["</t>"]))
     return [(report_key, main), (document_key, document)]
 
 

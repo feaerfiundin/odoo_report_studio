@@ -778,6 +778,66 @@ class TestRsReport(TransactionCase):
         new_template = self.env["rs.report"].browse(ref["template_id"])
         self.assertEqual((new_template.name, new_template.report_kind), ("Letter Head", "template"))
 
+    def _layout(self, header_text="RS HEADER", footer_text="RS FOOTER"):
+        Report = self.env["rs.report"].with_context(default_report_kind="layout")
+        layout = Report.create({"name": "Studio Layout"})
+        definition = layout._default_layout_definition()
+        zones = {c.get("zone"): c for c in definition["children"]}
+        zones["header"]["children"].append({"type": "text", "content": header_text})
+        zones["header"]["children"].append(
+            {"type": "shape", "shape": "wave", "height": 20, "color": "primary", "opacity": 0.5})
+        zones["footer"]["children"].append({"type": "text", "content": footer_text})
+        layout.action_save_version(json.dumps(definition), "markers")
+        return layout
+
+    def test_document_layout_lifecycle(self):
+        layout = self._layout()
+        self.assertEqual((layout.report_kind, layout.model_name), ("layout", "res.company"))
+        self.assertFalse(layout.action_id)
+        self.assertEqual(layout.template_view_id.key, "report_studio.rs_layout_%s" % layout.id)
+        self.assertEqual(layout.report_layout_id.view_id, layout.template_view_id)
+        self.assertIn("RS HEADER", layout.template_view_id.arch_db)
+        self.assertIn('<t t-out="0"/>', layout.template_view_id.arch_db)
+        self.assertIn("logo", [f["name"] for f in self.env["rs.report"].get_layout_fields()])
+        # chosen by the company: every document printed with the external layout uses it
+        company = self.env.company
+        company.write({"external_report_layout_id": layout.template_view_id.id, "primary_color": "#123456"})
+        self.assertEqual(layout._layout_companies(), company)
+        order = self._sale_order()
+        self.report._create_version(json.dumps({"children": [{"type": "text", "content": "Body text"}]}))
+        html = self._print(self.report, order)
+        for marker in (b"RS HEADER", b"RS FOOTER", b"Body text", b'fill="#123456"'):
+            self.assertIn(marker, html)
+        # a new version of the layout applies at once
+        definition = json.loads(layout.current_version_id.definition)
+        definition["children"][0]["children"].append({"type": "text", "content": "RS HEADER TWO"})
+        layout.action_save_version(json.dumps(definition), "two")
+        self.assertIn(b"RS HEADER TWO", self._print(self.report, order))
+        # preview of Configure Document Layout (rendered on the wizard)
+        wizard = self.env["base.document.layout"].create({"report_layout_id": layout.report_layout_id.id})
+        self.assertIn("RS HEADER TWO", str(wizard.preview))
+        # in use: cannot be deactivated, archived or deleted
+        for action in (lambda: layout.write({"enabled": False}), layout.action_archive, layout.unlink):
+            with self.assertRaises(UserError):
+                action()
+        company.external_report_layout_id = self.env.ref("web.external_layout_standard")
+        report_layout = layout.report_layout_id
+        layout.enabled = False
+        self.assertFalse(report_layout.exists())
+        layout.enabled = True
+        self.assertTrue(layout.report_layout_id)
+        view = layout.template_view_id
+        layout.unlink()
+        self.assertFalse(view.exists())
+
+    def test_company_colors_in_reports(self):
+        self.env.company.primary_color = "#abcdef"
+        self.report._create_version(json.dumps({"children": [
+            {"type": "section", "border": {"sides": ["top"], "style": "solid", "width": 2, "color": "primary"},
+             "children": [{"type": "text", "content": "Colored"}]}]}))
+        html = self._print(self.report, self._sale_order())
+        self.assertIn(b"#abcdef", html)
+
     def _sale_order(self):
         partner = self.env["res.partner"].create({"name": "Preview customer"})
         return self.env["sale.order"].create({"partner_id": partner.id})

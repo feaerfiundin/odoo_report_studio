@@ -13,6 +13,7 @@ import { _t } from "@web/core/l10n/translation";
 import { addColumn, ensureWidths, removeColumn, setWidth, totalWidth } from "./column_widths";
 import { setSize as setGridSize, setSpan as setCellSpan } from "./grid_layout";
 import { FieldSelector } from "./field_selector";
+import { CompanyColorInput } from "./company_color";
 import { TableStyleDialog, cleanTableStyle } from "./table_style_dialog";
 import {
     LinkDialog,
@@ -31,6 +32,7 @@ const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36];
 // Font properties per block type.
 const FONT_KEYS = {
     text: ["font"],
+    page_number: ["font"],
     field: ["label_font", "font"],
     table: ["head_font", "body_font"],
 };
@@ -45,6 +47,7 @@ const BLOCK_GROUPS = [
             { type: "field", icon: "fa-database" },
             { type: "table", icon: "fa-table" },
             { type: "grid", icon: "fa-th" },
+            { type: "shape", icon: "fa-star-o" },
         ],
     },
     {
@@ -56,6 +59,7 @@ const BLOCK_GROUPS = [
             { type: "separator", icon: "fa-minus" },
             { type: "spacer", icon: "fa-arrows-v" },
             { type: "page_break", icon: "fa-file-o" },
+            { type: "page_number", icon: "fa-hashtag" },
         ],
     },
 ];
@@ -66,7 +70,9 @@ const COLUMN_COUNTS = [2, 3, 4];
 // Text alignment: empty = as the container (the document is left aligned).
 const ALIGN_TYPES = ["text", "field", "section", "columns", "column", "table", "grid", "cell"];
 // Blocks that only exist inside another one (no move, drag or delete).
-const FIXED_TYPES = ["column", "cell"];
+// Blocks that cannot be moved or deleted: columns, cells and the zones and
+// document content of a document layout.
+const FIXED_TYPES = ["column", "cell", "zone", "doc_content"];
 
 // Empty cell of a Grid block.
 const newCell = (row, col) => ({
@@ -236,6 +242,10 @@ function baseBlock(type) {
             return { ...base, height: 10 };
         case "page_break":
             return base;
+        case "page_number":
+            return { ...base, label: "Page", align: "right", font: {} };
+        case "shape":
+            return { ...base, shape: "wave", height: 20, width: 100, color: "primary", opacity: 0.3, align: "left" };
         case "text":
             return { ...base, content: "", class: "", font: {} };
         case "field":
@@ -528,7 +538,7 @@ class PreviewDialog extends Component {
 
 export class ReportStudioApp extends Component {
     static template = "report_studio.App";
-    static components = { Dropdown, DropdownItem, FieldSelector };
+    static components = { Dropdown, DropdownItem, FieldSelector, CompanyColorInput };
     static props = ["*"];
 
     setup() {
@@ -577,6 +587,8 @@ export class ReportStudioApp extends Component {
             // templates usable in this report, kind of the edited record
             templates: [],
             reportKind: "report",
+            // fields of the "Document Layout" group (editor of a layout)
+            layoutFields: [],
             // visual view
             canvasHtml: "",
             canvasError: "",
@@ -887,6 +899,8 @@ export class ReportStudioApp extends Component {
         this.state.canWrite = this.userCanWrite && report.active;
         this.state.enabled = report.enabled;
         this.state.fields = await this.fetchFields(report.model_name);
+        this.state.layoutFields =
+            report.report_kind === "layout" ? await this.orm.call("rs.report", "get_layout_fields", []) : [];
         const [extra] = await this.orm.read("rs.report", [reportId], ["draft_definition", "draft_comment"], {
             context: { active_test: false },
         });
@@ -1007,6 +1021,8 @@ export class ReportStudioApp extends Component {
         else if (block.type === "columns") detail = String(block.children.length);
         else if (block.type === "grid") detail = `${block.rows.length} × ${block.columns.length}`;
         else if (block.type === "template") detail = this.templateName(block.template_id);
+        else if (block.type === "zone") detail = this.labels.zones[block.zone];
+        else if (block.type === "shape") detail = this.labels.shapes[block.shape];
         else if (block.type === "cell") detail = _t("row %(row)s, column %(col)s", { row: block.row + 1, col: block.col + 1 });
         detail = (detail || "").trim();
         if (detail.length > 40) detail = detail.slice(0, 40) + "…";
@@ -1111,6 +1127,8 @@ export class ReportStudioApp extends Component {
         const found = findNode(root, this.uidAtPath(el.dataset.rsPath));
         if (!found) return null;
         const node = found.node;
+        // Document layout: blocks go only into its zones.
+        if (node.type === "doc_content") return null;
         const rect = el.getBoundingClientRect();
         const ratio = rect.height ? (ev.clientY - rect.top) / rect.height : 0.5;
         const container = Array.isArray(node.children) && !["columns", "grid"].includes(node.type);
@@ -1129,7 +1147,8 @@ export class ReportStudioApp extends Component {
         // A block cannot go inside itself; columns live only in Columns blocks;
         // a template stays on the page.
         const pageOnly = moving && moving.node.type === "template" && target?.list !== this.state.definition.children;
-        if (!target || pageOnly || (moving && (FIXED_TYPES.includes(moving.node.type) || ownsList(moving.node, target.list)))) {
+        const layoutRoot = this.state.reportKind === "layout" && target?.list === this.state.definition.children;
+        if (!target || pageOnly || layoutRoot || (moving && (FIXED_TYPES.includes(moving.node.type) || ownsList(moving.node, target.list)))) {
             this.dropInfo = null;
             this.canvasTools.drop.style.display = "none";
             return;
@@ -1169,6 +1188,7 @@ export class ReportStudioApp extends Component {
         } else if (payload.kind === "new") {
             block = defaultBlock(payload.type);
             if (payload.type === "text") block.content = this.labels.blocks.text;
+            if (payload.type === "page_number") block.label = this.labels.blocks.page_word;
         } else {
             const found = findNode(this.state.definition.children, payload.uid);
             if (!found || ownsList(found.node, target.list)) return;
@@ -1289,9 +1309,54 @@ export class ReportStudioApp extends Component {
             target = found.list;
             index = found.index + 1;
         }
+        if (this.state.reportKind === "layout" && target === this.state.definition.children) {
+            // Document layout: into the zone after the document content when it
+            // is selected, otherwise into the header.
+            const zone = sel?.type === "doc_content" ? "after" : "header";
+            target = this.state.definition.children.find((c) => c.type === "zone" && c.zone === zone).children;
+            index = null;
+        }
         if (index === null) target.push(block);
         else target.splice(index, 0, block);
         this.state.selectedUid = block._uid;
+        this.markDirty();
+    }
+
+    // ----- document layouts, shapes -----
+
+    get isLayout() {
+        return this.state.reportKind === "layout";
+    }
+
+    // Fields of the "Document Layout" group of the field selector.
+    get featuredFields() {
+        return this.isLayout ? this.state.layoutFields : [];
+    }
+
+    // Type of the field of a Field block (for the image and address options).
+    fieldInfo(block) {
+        const parts = (block.path || "").split(".");
+        const name = parts.pop();
+        const model = parts.length ? this.relationOf(parts.join("."), this.contextModel(block._uid)) : this.contextModel(block._uid);
+        return (this.state.fieldCache[model] || []).find((f) => f.name === name) || null;
+    }
+
+    setBlockValue(block, key, value) {
+        if (value === "" || value === null || value === undefined) delete block[key];
+        else block[key] = value;
+        this.markDirty();
+    }
+
+    async onSvgFile(block, ev) {
+        const file = ev.target.files[0];
+        ev.target.value = "";
+        if (!file) return;
+        if (file.size > 300000) {
+            this.notification.add(_t("The SVG image is too large (300 KB at most)"), { type: "danger" });
+            return;
+        }
+        block.svg = await file.text();
+        block.svg_name = file.name;
         this.markDirty();
     }
 
@@ -1305,6 +1370,9 @@ export class ReportStudioApp extends Component {
         const block = defaultBlock(type);
         if (type === "text") {
             block.content = this.labels.blocks.text;
+        }
+        if (type === "page_number") {
+            block.label = this.labels.blocks.page_word;
         }
         this.insertAtSelection(block);
     }
@@ -1890,6 +1958,11 @@ export class ReportStudioApp extends Component {
     // ----- section: label, borders, CSS classes -----
 
     // Color of the label (background / text); "" = none.
+    setColor(target, key, value) {
+        target[key] = value || "";
+        this.markDirty();
+    }
+
     onTitleColor(title, key, ev) {
         title[key] = ev.target.value;
         this.markDirty();

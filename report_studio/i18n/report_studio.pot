@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 13:41+0000\n"
-"PO-Revision-Date: 2026-11-29 13:41+0000\n"
+"POT-Creation-Date: 2026-11-29 18:08+0000\n"
+"PO-Revision-Date: 2026-11-29 18:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -44,9 +44,21 @@ msgid "%s (imported)"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "'%s' must be true or false"
+msgstr ""
+
+#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "'Invoice - %s' % object.name"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "'address' must be true or false"
 msgstr ""
 
 #. module: report_studio
@@ -127,6 +139,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "A column can only be inside a Columns block"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A document layout cannot be free QWeb"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A document layout contains only its zones and the document content"
 msgstr ""
 
 #. module: report_studio
@@ -212,6 +236,12 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields.selection,name:report_studio.selection__res_users__report_studio_role__manager
 msgid "Administrator"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "After the document"
 msgstr ""
 
 #. module: report_studio
@@ -349,6 +379,7 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__user_id
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Author"
 msgstr ""
@@ -359,6 +390,18 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Background"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Before the document"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Behind the next content"
 msgstr ""
 
 #. module: report_studio
@@ -461,6 +504,12 @@ msgid "Bottom of the cell"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Bubbles"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "CSS Class"
@@ -495,6 +544,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Choose a Field"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Choose an SVG file: scripts and external links are removed."
 msgstr ""
 
 #. module: report_studio
@@ -545,6 +600,12 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Close"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Color"
 msgstr ""
 
 #. module: report_studio
@@ -602,6 +663,11 @@ msgid "Condition false for this record: content hidden"
 msgstr ""
 
 #. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "Configure Document Layout"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report__print_lang_field
 msgid ""
 "Contact field (many2one to res.partner) whose language is used, e.g. "
@@ -612,6 +678,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Content"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Content of the document (e.g. the lines of an invoice)"
 msgstr ""
 
 #. module: report_studio
@@ -663,6 +735,13 @@ msgstr ""
 msgid ""
 "Create one with New, or in the editor select a block and press \"Save as "
 "Block\"."
+msgstr ""
+
+#. module: report_studio
+#: model_terms:ir.actions.act_window,help:report_studio.action_rs_layout
+msgid ""
+"Create one with New: while active it is offered in Configure Document "
+"Layout, for every printed document of a company."
 msgstr ""
 
 #. module: report_studio
@@ -759,6 +838,12 @@ msgid "Delete version %s? This cannot be undone."
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Diagonal band"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
@@ -796,6 +881,27 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Do not split across pages"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Document Content"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report__report_kind__layout
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
+msgid "Document Layout"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.actions.act_window,name:report_studio.action_rs_layout
+#: model:ir.ui.menu,name:report_studio.menu_report_studio_layouts_document
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
+msgid "Document Layouts"
 msgstr ""
 
 #. module: report_studio
@@ -853,6 +959,12 @@ msgid "Drag to move the block"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Each zone and the document content must appear once"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields.selection,name:report_studio.selection__res_users__report_studio_role__editor
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Editor"
@@ -880,6 +992,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Empty section: select it and add blocks"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Empty zone: add blocks from the left column"
 msgstr ""
 
 #. module: report_studio
@@ -1007,6 +1125,12 @@ msgid "Font properties not allowed: %s"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Footer (every page)"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "For a copy the model is the one of the starting document."
@@ -1067,6 +1191,12 @@ msgid "Header"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Header (every page)"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Header Font"
@@ -1092,9 +1222,23 @@ msgid "Help"
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
+"Here Odoo prints the customer address, the title and the content of every "
+"document (invoice, order…). It cannot be changed or moved."
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Horizontal lines"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Horizontal position"
 msgstr ""
 
 #. module: report_studio
@@ -1128,6 +1272,14 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report__message_has_error
 msgid "If checked, some messages have a delivery error."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Image height (mm)"
 msgstr ""
 
 #. module: report_studio
@@ -1176,6 +1328,14 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "In the PDF the following content starts on a new page."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
+"In the PDF: \"Page 1 / 3\". The numbers appear only in the header or footer "
+"zone of a document layout."
 msgstr ""
 
 #. module: report_studio
@@ -1252,6 +1412,12 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Invalid SVG image: %s"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/models/rs_block.py:0
 msgid "Invalid block: %s"
 msgstr ""
@@ -1278,6 +1444,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid column width: %r (in %%, 0 to 100)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_layout.py:0
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Invalid document layout: %s"
 msgstr ""
 
 #. module: report_studio
@@ -1326,6 +1499,12 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Invalid page number label"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/controllers/preview.py:0
 msgid "Invalid parameters"
 msgstr ""
@@ -1352,6 +1531,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid section label"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Invalid shape opacity: %r"
 msgstr ""
 
 #. module: report_studio
@@ -1497,6 +1682,7 @@ msgstr ""
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
@@ -1527,6 +1713,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Layout default"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__report_layout_id
+msgid "Layout in Configure Document Layout"
 msgstr ""
 
 #. module: report_studio
@@ -1633,6 +1824,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Middle of the cell"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Mirrored"
 msgstr ""
 
 #. module: report_studio
@@ -1812,8 +2009,12 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "No color"
+msgstr ""
+
+#. module: report_studio
+#: model_terms:ir.actions.act_window,help:report_studio.action_rs_layout
+msgid "No document layout"
 msgstr ""
 
 #. module: report_studio
@@ -1969,6 +2170,12 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Opacity"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Open Visual Editor"
 msgstr ""
 
@@ -2006,6 +2213,12 @@ msgid ""
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/field_selector.js:0
+msgid "Other fields"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Outer"
@@ -2031,6 +2244,9 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-javascript
+#. odoo-python
+#: code:addons/report_studio/models/rs_layout.py:0
+#: code:addons/report_studio/models/rs_report.py:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Page"
 msgstr ""
@@ -2042,6 +2258,12 @@ msgid "Page Break"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Page Number"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__document_view_id
 msgid "Page QWeb View"
 msgstr ""
@@ -2050,6 +2272,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Page break"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Paint it with the color below"
 msgstr ""
 
 #. module: report_studio
@@ -2084,6 +2312,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Preview failed"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Primary color of the company"
 msgstr ""
 
 #. module: report_studio
@@ -2444,6 +2678,18 @@ msgid "Rows"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "SVG image (imported)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "SVG images with DOCTYPE or entities are not allowed"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
@@ -2528,6 +2774,18 @@ msgid "Search a field…"
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Second color"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Secondary color of the company"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Section"
@@ -2595,8 +2853,40 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-javascript
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Shape"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Shape height (mm)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Shape not allowed: %r"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Shape width (%)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Show the fields of this relation"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Show the full address of the contact"
 msgstr ""
 
 #. module: report_studio
@@ -2703,6 +2993,12 @@ msgid ""
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Straight band"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Structure"
@@ -2803,6 +3099,12 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Text before the numbers"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
 #: code:addons/report_studio/static/src/js/table_style_dialog.js:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Text color"
@@ -2830,6 +3132,30 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The QWeb template is empty"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The SVG image contains QWeb directives"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The SVG image is empty"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The SVG image is too large"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "The SVG image is too large (300 KB at most)"
 msgstr ""
 
 #. module: report_studio
@@ -2941,6 +3267,20 @@ msgstr ""
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
+msgid "The document content exists only in document layouts"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_layout.py:0
+msgid ""
+"The document layout %(name)s is used by %(companies)s: choose another layout"
+" in Configure Document Layout first."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
 msgid ""
 "The field %(link)r does not lead to %(model)s, the model of the template"
 msgstr ""
@@ -2967,6 +3307,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report_export.py:0
 msgid "The file does not contain a template used by a report."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The file is not an SVG image"
 msgstr ""
 
 #. module: report_studio
@@ -3149,6 +3495,22 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid ""
+"This zone is printed once, around the content of the document. Add blocks "
+"from the left column."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
+"This zone is repeated on every page of the printed documents. Add blocks "
+"from the left column."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
 "To add blocks or set the margins of a column, click inside the column in the"
 " page."
 msgstr ""
@@ -3235,6 +3597,12 @@ msgid "Unknown block type: %r"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Unknown zone: %r"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
@@ -3250,7 +3618,19 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Upside down"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Use the fields of the document"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__layout_company_ids
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
+msgid "Used by"
 msgstr ""
 
 #. module: report_studio
@@ -3322,6 +3702,7 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__version_ids
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_layout_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Versions"
@@ -3375,6 +3756,12 @@ msgid "Viewer"
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Wave"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 msgid "What changed in this version"
@@ -3399,6 +3786,12 @@ msgid "Width %"
 msgstr ""
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Width (%)"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Width mode not allowed: %r"
@@ -3417,6 +3810,18 @@ msgid ""
 " in the report/ folder of an Odoo module and list in its manifest. It works "
 "without Report Studio, except for the sections repeated on every page and "
 "the \"Do not split across pages\" style."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Zone"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Zones exist only in document layouts"
 msgstr ""
 
 #. module: report_studio
@@ -3625,7 +4030,6 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "none"
 msgstr ""
 
@@ -3676,6 +4080,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "section width"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "shape"
 msgstr ""
 
 #. module: report_studio

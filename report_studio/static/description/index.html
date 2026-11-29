@@ -148,6 +148,20 @@ document or on a linked record (e.g. the customer): it is not copied, the
 report shows it locked and always prints its active version. A template is
 changed only from its own page; a template used by a report cannot be
 deleted (archive it).</p>
+<p>Document layouts (menu <strong>Document Layouts</strong>): new structures for
+<strong>Configure Document Layout</strong> of Odoo, valid for every printed document of
+a company. A layout has fixed zones (header and footer repeated on every
+page, before and after the document) around the document content (customer
+address, title, document), filled with the blocks of the editor. The field
+selector shows first the <strong>Document Layout</strong> fields (logo, tagline, company
+details, address, footer...). Colors can be the <strong>primary / secondary
+color of the company</strong> (P / S buttons), everywhere in the reports too. The
+<strong>Shape</strong> block draws a wave, bubbles, a diagonal or straight band, or an
+imported SVG image (cleaned of scripts and external links), with company
+colors, opacity, size and &quot;behind the next content&quot;. The <strong>Page Number</strong>
+block prints &quot;Page 1 / 3&quot;. While active, a layout is offered in Configure
+Document Layout (button on its page), with Odoo's own preview; a layout
+chosen by a company cannot be deactivated, archived or deleted.</p>
 <p>Export: select reports in Saved Layouts (or Reports) and use <strong>Actions →
 Export Report</strong>. The popup offers <strong>QWeb XML</strong>, a data file for an Odoo
 module (QWeb templates and print action, working without Report Studio

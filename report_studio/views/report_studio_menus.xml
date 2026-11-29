@@ -53,4 +53,13 @@
         action="action_rs_template"
         sequence="40"
     />
+
+    <!-- Document layouts (Configure Document Layout). -->
+    <menuitem
+        id="menu_report_studio_layouts_document"
+        name="Document Layouts"
+        parent="menu_report_studio_root"
+        action="action_rs_layout"
+        sequence="50"
+    />
 </odoo>

@@ -401,12 +401,11 @@
                                                 <div class="d-flex align-items-center gap-1" t-att-data-color="c[0]">
                                                     <small class="text-muted" t-if="c[0] === 'background'">Background</small>
                                                     <small class="text-muted" t-else="">Text color</small>
-                                                    <input type="color" class="form-control form-control-color form-control-sm o_rs_title_color"
-                                                           t-att-value="selected.title[c[0]] or (c[0] === 'background' ? '#ffffff' : '#000000')"
-                                                           t-on-input="(ev) => this.onTitleColor(selected.title, c[0], ev)"/>
-                                                    <button t-if="selected.title[c[0]]" type="button" class="btn btn-sm btn-link px-1 o_rs_clear_color"
-                                                            title="No color" t-on-click="() => this.clearTitleColor(selected.title, c[0])">×</button>
-                                                    <small t-else="" class="text-muted fst-italic">none</small>
+                                                    <span class="o_rs_title_color">
+                                                        <CompanyColorInput value="selected.title[c[0]] or ''" colors="labels.company_colors" allowNone="true"
+                                                                           fallback="c[0] === 'background' ? '#ffffff' : '#000000'"
+                                                                           onChange="(v) => this.setColor(selected.title, c[0], v)"/>
+                                                    </span>
                                                 </div>
                                             </t>
                                         </div>
@@ -449,9 +448,11 @@
                                                     <option t-att-value="px" t-att-selected="selected.border.width === px"><t t-esc="px"/> px</option>
                                                 </t>
                                             </select>
-                                            <input type="color" class="form-control form-control-color form-control-sm o_rs_border_color"
-                                                   title="Border line color" t-att-value="selected.border.color"
-                                                   t-on-input="(ev) => this.onBorder(selected.border, 'color', ev)"/>
+                                            <span class="o_rs_border_color">
+                                                <CompanyColorInput value="selected.border.color or ''" colors="labels.company_colors"
+                                                                   title.translate="Border line color"
+                                                                   onChange="(v) => this.onBorder(selected.border, 'color', {target: {value: v || '#333333'}})"/>
+                                            </span>
                                         </div>
                                         <small class="text-muted" t-if="selected.border.style === 'double' and selected.border.width &lt; 3">
                                             A double line needs at least 3 px to show both lines.
@@ -579,8 +580,9 @@
                                                 <option t-att-value="px" t-att-selected="selected.border.width === px"><t t-esc="px"/> px</option>
                                             </t>
                                         </select>
-                                        <input type="color" class="form-control form-control-color form-control-sm" title="Border line color"
-                                               t-att-value="selected.border.color" t-on-input="(ev) => this.onGridBorder(selected, 'color', ev)"/>
+                                        <CompanyColorInput value="selected.border.color or ''" colors="labels.company_colors"
+                                                           title.translate="Border line color"
+                                                           onChange="(v) => this.onGridBorder(selected, 'color', {target: {value: v || '#333333'}})"/>
                                     </div>
                                     <div class="small text-muted mt-1">A cell can replace the scheme with its own sides (select the cell).</div>
                                     <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
@@ -613,12 +615,8 @@
                                     </div>
                                     <div class="d-flex align-items-center gap-1 mt-3 o_rs_cell_background">
                                         <small class="text-muted">Background</small>
-                                        <input type="color" class="form-control form-control-color form-control-sm"
-                                               t-att-value="selected.background or '#ffffff'"
-                                               t-on-input="(ev) => this.onTitleColor(selected, 'background', ev)"/>
-                                        <button t-if="selected.background" type="button" class="btn btn-sm btn-link px-1"
-                                                title="No color" t-on-click="() => this.clearTitleColor(selected, 'background')">×</button>
-                                        <small t-else="" class="text-muted fst-italic">none</small>
+                                        <CompanyColorInput value="selected.background or ''" colors="labels.company_colors" allowNone="true"
+                                                           onChange="(v) => this.setColor(selected, 'background', v)"/>
                                     </div>
                                     <t t-call="report_studio.VAlignControls">
                                         <t t-set="target" t-value="selected"/><t t-set="key" t-value="'valign'"/>
@@ -658,6 +656,100 @@
                                     </button>
                                 </t>
 
+                                <t t-if="selected.type === 'zone'">
+                                    <div class="text-muted o_rs_zone_props" t-if="selected.zone === 'header' or selected.zone === 'footer'">This zone is repeated on every page of the printed documents. Add blocks from the left column.</div>
+                                    <div class="text-muted o_rs_zone_props" t-else="">This zone is printed once, around the content of the document. Add blocks from the left column.</div>
+                                </t>
+
+                                <t t-if="selected.type === 'doc_content'">
+                                    <div class="text-muted">Here Odoo prints the customer address, the title and the content of every document (invoice, order…). It cannot be changed or moved.</div>
+                                </t>
+
+                                <t t-if="selected.type === 'page_number'">
+                                    <label class="form-label">Text before the numbers</label>
+                                    <input class="form-control o_rs_page_number_label"
+                                           t-att-placeholder="trPlaceholder(selected, 'label', '') or ''"
+                                           t-att-value="trValue(selected, 'label')"
+                                           t-on-input="(ev) => this.setTr(selected, 'label', ev)"/>
+                                    <div class="small text-muted mt-1">In the PDF: "Page 1 / 3". The numbers appear only in the header or footer zone of a document layout.</div>
+                                    <t t-call="report_studio.AlignControls"><t t-set="target" t-value="selected"/></t>
+                                    <t t-call="report_studio.FontControls">
+                                        <t t-set="font" t-value="selected.font"/><t t-set="title" t-value="fontTitles.font"/>
+                                    </t>
+                                </t>
+
+                                <t t-if="selected.type === 'shape'">
+                                    <label class="form-label">Shape</label>
+                                    <select class="form-select form-select-sm o_rs_shape_type"
+                                            t-on-change="(ev) => this.setBlockValue(selected, 'shape', ev.target.value)">
+                                        <t t-foreach="Object.entries(labels.shapes)" t-as="opt" t-key="opt[0]">
+                                            <option t-att-value="opt[0]" t-att-selected="selected.shape === opt[0]"><t t-esc="opt[1]"/></option>
+                                        </t>
+                                    </select>
+                                    <div t-if="selected.shape === 'svg'" class="mt-2">
+                                        <input type="file" accept=".svg,image/svg+xml" class="form-control form-control-sm o_rs_svg_file"
+                                               t-on-change="(ev) => this.onSvgFile(selected, ev)"/>
+                                        <div class="small text-muted mt-1">
+                                            <t t-if="selected.svg_name"><i class="fa fa-file-image-o me-1"/><t t-esc="selected.svg_name"/></t>
+                                            <t t-elif="!selected.svg">Choose an SVG file: scripts and external links are removed.</t>
+                                        </div>
+                                        <div class="form-check form-switch mt-1">
+                                            <input class="form-check-input o_rs_shape_recolor" type="checkbox" id="o_rs_shape_recolor"
+                                                   t-att-checked="selected.recolor"
+                                                   t-on-change="(ev) => this.setBlockValue(selected, 'recolor', ev.target.checked || null)"/>
+                                            <label class="form-check-label" for="o_rs_shape_recolor">Paint it with the color below</label>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                        <small class="text-muted">Color</small>
+                                        <CompanyColorInput value="selected.color or ''" colors="labels.company_colors"
+                                                           onChange="(v) => this.setBlockValue(selected, 'color', v || '#000000')"/>
+                                        <t t-if="selected.shape === 'bubbles'">
+                                            <small class="text-muted">Second color</small>
+                                            <CompanyColorInput value="selected.color2 or ''" colors="labels.company_colors" allowNone="true"
+                                                               onChange="(v) => this.setBlockValue(selected, 'color2', v)"/>
+                                        </t>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                        <label class="form-label mb-0">Height (mm)</label>
+                                        <input type="number" min="1" max="300" class="form-control form-control-sm o_rs_shape_height" style="width: 5rem"
+                                               t-att-value="selected.height" t-on-change="(ev) => this.setBlockValue(selected, 'height', Number(ev.target.value) || 20)"/>
+                                        <label class="form-label mb-0">Width (%)</label>
+                                        <input type="number" min="1" max="100" class="form-control form-control-sm o_rs_shape_width" style="width: 5rem"
+                                               t-att-value="selected.width" t-on-change="(ev) => this.setBlockValue(selected, 'width', Number(ev.target.value) || 100)"/>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 mt-2">
+                                        <label class="form-label mb-0">Opacity</label>
+                                        <input type="range" min="0.05" max="1" step="0.05" class="form-range o_rs_shape_opacity" style="width: 9rem"
+                                               t-att-value="selected.opacity ?? 1" t-on-change="(ev) => this.setBlockValue(selected, 'opacity', Number(ev.target.value))"/>
+                                        <small class="text-muted"><t t-esc="Math.round((selected.opacity ?? 1) * 100)"/> %</small>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-3 mt-2">
+                                        <div class="form-check" t-if="selected.shape !== 'svg'">
+                                            <input class="form-check-input o_rs_shape_flip" type="checkbox" id="o_rs_shape_flip" t-att-checked="selected.flip"
+                                                   t-on-change="(ev) => this.setBlockValue(selected, 'flip', ev.target.checked || null)"/>
+                                            <label class="form-check-label" for="o_rs_shape_flip">Upside down</label>
+                                        </div>
+                                        <div class="form-check" t-if="selected.shape !== 'svg'">
+                                            <input class="form-check-input o_rs_shape_mirror" type="checkbox" id="o_rs_shape_mirror" t-att-checked="selected.mirror"
+                                                   t-on-change="(ev) => this.setBlockValue(selected, 'mirror', ev.target.checked || null)"/>
+                                            <label class="form-check-label" for="o_rs_shape_mirror">Mirrored</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input o_rs_shape_behind" type="checkbox" id="o_rs_shape_behind" t-att-checked="selected.behind"
+                                                   t-on-change="(ev) => this.setBlockValue(selected, 'behind', ev.target.checked || null)"/>
+                                            <label class="form-check-label" for="o_rs_shape_behind">Behind the next content</label>
+                                        </div>
+                                    </div>
+                                    <label class="form-label mt-2">Horizontal position</label>
+                                    <select class="form-select form-select-sm o_rs_shape_align"
+                                            t-on-change="(ev) => this.setBlockValue(selected, 'align', ev.target.value)">
+                                        <t t-foreach="['left', 'center', 'right']" t-as="h" t-key="h">
+                                            <option t-att-value="h" t-att-selected="(selected.align or 'left') === h"><t t-esc="labels.aligns[h]"/></option>
+                                        </t>
+                                    </select>
+                                </t>
+
                                 <t t-if="selected.type === 'page_break'">
                                     <div class="text-muted">In the PDF the following content starts on a new page.</div>
                                 </t>
@@ -677,7 +769,21 @@
                                 <t t-if="selected.type === 'field'">
                                     <label class="form-label">Field</label>
                                     <FieldSelector value="selected.path or ''" model="contextModel(selected._uid)" loadFields="loadFields"
+                                                   featured="featuredFields" featuredLabel="labels.blocks.layout_group"
                                                    onChange="(v) => this.setPath(selected, 'path', v)" class="'o_rs_path_field'"/>
+                                    <t t-set="finfo" t-value="fieldInfo(selected)"/>
+                                    <div t-if="finfo and finfo.type === 'binary'" class="d-flex align-items-center gap-2 mt-2 o_rs_image_height">
+                                        <label class="form-label mb-0">Image height (mm)</label>
+                                        <input type="number" min="1" max="200" class="form-control form-control-sm" style="width: 5rem"
+                                               t-att-value="selected.height or 15"
+                                               t-on-change="(ev) => this.setBlockValue(selected, 'height', Number(ev.target.value) || null)"/>
+                                    </div>
+                                    <div t-if="finfo and finfo.type === 'many2one' and finfo.relation === 'res.partner'" class="form-check form-switch mt-2">
+                                        <input class="form-check-input o_rs_field_address" type="checkbox" id="o_rs_field_address"
+                                               t-att-checked="selected.address"
+                                               t-on-change="(ev) => this.setBlockValue(selected, 'address', ev.target.checked || null)"/>
+                                        <label class="form-check-label" for="o_rs_field_address">Show the full address of the contact</label>
+                                    </div>
                                     <label class="form-label mt-2">Label</label>
                                     <input class="form-control o_rs_field_label"
                                            t-att-placeholder="trPlaceholder(selected, 'label', labelPlaceholder) or labelPlaceholder"
@@ -802,6 +908,8 @@
                                 <div class="small text-muted mb-2">
                                     Main language of the texts: <b t-esc="langName(baseLang)"/>.
                                 </div>
+                                <!-- Only reports: blocks, templates and layouts follow the report using them. -->
+                                <t t-if="state.reportKind === 'report'">
                                 <div class="form-check form-switch">
                                     <input class="form-check-input o_rs_print_lang" type="checkbox" id="o_rs_print_lang"
                                            t-att-checked="state.definition.print_lang?.enabled" t-on-change="onPrintLang"/>
@@ -823,6 +931,7 @@
                                 <div t-else="" class="small text-muted mt-1">
                                     Off: printed in the language of the user printing.
                                 </div>
+                                </t>
                             </t>
                         </t>
                     </div>

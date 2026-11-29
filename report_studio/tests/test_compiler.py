@@ -28,6 +28,13 @@ FIELDS = {
         "product_uom_qty": ("float", None),
     },
     "res.partner": {"name": ("char", None)},
+    "res.company": {
+        "logo": ("binary", None),
+        "report_header": ("html", None),
+        "report_footer": ("html", None),
+        "partner_id": ("many2one", "res.partner"),
+        "vat": ("char", None),
+    },
 }
 
 
@@ -807,6 +814,106 @@ class TemplateRefTest(unittest.TestCase):
         with self.assertRaises(compiler.CompileError):
             compiler.compile_fragment({"mode": "qweb", "arch": "<t/>"}, "sale.order",
                                       "report_studio.rs_template_7")
+
+
+LAYOUT = {"children": [
+    {"type": "zone", "zone": "header", "children": [{"type": "field", "path": "logo", "height": 12}]},
+    {"type": "zone", "zone": "before", "children": []},
+    {"type": "doc_content"},
+    {"type": "zone", "zone": "after", "children": []},
+    {"type": "zone", "zone": "footer", "children": [
+        {"type": "field", "path": "report_footer"}, {"type": "page_number", "label": "Page"}]},
+]}
+
+
+class LayoutTest(unittest.TestCase):
+    def test_layout_structure(self):
+        xml = compiler.compile_layout(LAYOUT, "report_studio.rs_layout_1", resolver=resolver)
+        etree_ok(xml)
+        for part in ('t-name="report_studio.rs_layout_1"', '<t t-set="rs_company" t-value="company"/>',
+                     't-attf-class="header o_company_#{company.id}_layout"', '<t t-out="0"/>',
+                     '<t t-call="web.address_layout"/>', 'class="page"/> / <span class="topage"/>',
+                     "image_data_uri(company.logo)", "max-height: 12mm",
+                     "<t t-if=\"'logo' in company._fields\">"):
+            self.assertIn(part, xml)
+        self.assertLess(xml.index("header o_company"), xml.index("<t t-out=\"0\"/>"))
+        self.assertLess(xml.index("<t t-out=\"0\"/>"), xml.index("footer o_company"))
+        main = compiler.compile_layout_templates(LAYOUT, "report_studio.rs_report_1_v1",
+                                                 resolver=resolver, annotate=True)
+        self.assertEqual([key for key, _arch in main],
+                         ["report_studio.rs_report_1_v1", "report_studio.rs_report_1_v1_layout"])
+        self.assertIn('data-rs-type="zone"', main[1][1])
+        self.assertIn('<span>1</span> / <span>1</span>', main[1][1])
+
+    def test_layout_rules(self):
+        bad = [
+            {"children": [{"type": "text", "content": "x"}] + LAYOUT["children"]},   # block at root
+            {"children": LAYOUT["children"][:2]},                                    # no document content
+            {"children": LAYOUT["children"] + [{"type": "doc_content"}]},            # twice
+            {"children": [{"type": "zone", "zone": "side", "children": []}, {"type": "doc_content"}]},
+        ]
+        for definition in bad:
+            with self.assertRaises(compiler.CompileError, msg=definition):
+                compiler.compile_layout(definition, "report_studio.rs_layout_1", resolver=resolver)
+        with self.assertRaises(compiler.CompileError):    # zones only in layouts
+            compile_([{"type": "zone", "zone": "header", "children": []}])
+        with self.assertRaises(compiler.CompileError):
+            compile_([{"type": "doc_content"}])
+
+    def test_company_colors_and_address(self):
+        xml = compile_([{"type": "section", "border": {"sides": ["top"], "color": "primary"},
+                         "children": [{"type": "text", "content": "x"}]}])
+        self.assertIn("{{rs_company.primary_color or '#000000'}}", xml)
+        self.assertIn("t-attf-style=", xml)
+        self.assertNotIn("__RS_", xml)
+        self.assertIn('t-set="rs_company"', xml)
+        xml = compiler.compile_definition(
+            {"children": [{"type": "field", "path": "partner_id", "address": True}]},
+            "res.company", KEY, resolver=resolver)
+        self.assertIn("'widget': 'contact'", xml)
+        with self.assertRaises(compiler.CompileError):
+            compile_([{"type": "section", "border": {"sides": ["top"], "color": "tertiary"}, "children": []}])
+
+
+class ShapeTest(unittest.TestCase):
+    def test_parametric_shapes(self):
+        for shape in ("wave", "bubbles", "diagonal", "band"):
+            xml = compile_([{"type": "shape", "shape": shape, "height": 30, "color": "secondary",
+                             "color2": "#ff0000", "opacity": 0.5, "flip": True, "mirror": True}])
+            etree_ok(xml)
+            self.assertIn("preserveAspectRatio=\"none\"", xml)
+            self.assertIn("t-attf-fill=\"{{rs_company.secondary_color or '#000000'}}\"", xml)
+            self.assertIn("height: 30mm", xml)
+        xml = compile_([{"type": "shape", "shape": "wave", "behind": True}])
+        self.assertIn("z-index: -1", xml)
+        for bad in ({"shape": "star"}, {"height": 0}, {"opacity": 2}, {"flip": "yes"}, {"align": "top"}):
+            with self.assertRaises(compiler.CompileError, msg=bad):
+                compile_([dict({"type": "shape", "shape": "wave"}, **bad)])
+
+    def test_svg_is_cleaned(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+               'width="200" height="100" onload="alert(1)">'
+               '<script>alert(1)</script><foreignObject><div>x</div></foreignObject>'
+               '<a href="https://evil"><rect width="1" height="1"/></a>'
+               '<image xlink:href="https://evil/img.png"/>'
+               '<rect width="10" height="10" fill="#123456" style="fill: #654321; stroke: none"/>'
+               '<circle r="5" fill="none" onclick="x()"/></svg>')
+        xml = compile_([{"type": "shape", "shape": "svg", "svg": svg, "recolor": True, "color": "primary"}])
+        etree_ok(xml)
+        for gone in ("onload", "script", "foreignObject", "evil", "onclick", "#123456", "#654321"):
+            self.assertNotIn(gone, xml)
+        self.assertIn('viewBox="0 0 200 100"', xml)
+        self.assertIn('fill="none"', xml)
+        self.assertIn("stroke: none", xml)
+        self.assertIn("{{rs_company.primary_color or '#000000'}}", xml)
+        for bad in ("", "<html/>", "<svg", '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>',
+                    '<svg xmlns="http://www.w3.org/2000/svg"><g t-esc="1"/></svg>'):
+            if bad.startswith("<svg xmlns") :
+                xml = compile_([{"type": "shape", "shape": "svg", "svg": bad}])
+                self.assertNotIn("t-esc", xml)
+                continue
+            with self.assertRaises(compiler.CompileError, msg=bad):
+                compile_([{"type": "shape", "shape": "svg", "svg": bad}])
 
 
 if __name__ == "__main__":

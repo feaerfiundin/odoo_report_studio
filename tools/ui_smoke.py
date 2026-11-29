@@ -186,7 +186,8 @@ with sync_playwright() as p:
     canvas = page.frame_locator(".o_rs_canvas_frame")
     block_labels = {"section": "Sezione", "text": "Testo", "field": "Campo", "table": "Tabella", "if": "Condizione",
                     "columns": "Colonne", "separator": "Separatore", "spacer": "Spaziatore",
-                    "page_break": "Interruzione di pagina", "grid": "Griglia", "cell": "Cella"}
+                    "page_break": "Interruzione di pagina", "grid": "Griglia", "cell": "Cella",
+                    "shape": "Forma", "page_number": "Numero di pagina"}
 
     def wait_canvas():
         """Aspetta che la pagina centrale sia ridisegnata dopo le ultime modifiche."""
@@ -973,6 +974,54 @@ with sync_playwright() as p:
         go_list()
         return f"template salvato, inserito a livello pagina ({path}), bloccato, aggiornato dal menu Template"
 
+    def layout_flow():
+        """Struttura documento: zone, campi del gruppo Struttura documento, forma con colore azienda, Configura struttura."""
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Strutture documento").first.click()
+        page.wait_for_selector(".o_control_panel .o_list_button_add")
+        page.click(".o_control_panel .o_list_button_add")
+        page.wait_for_selector(".o_form_view .o_field_widget[name=name] input")
+        expect(page.locator(".o_form_view .o_field_widget[name=setup_model_id]").count() == 0,
+               "scelta del modello in una struttura")
+        page.fill(".o_form_view .o_field_widget[name=name] input", f"Struttura {STAMP}")
+        open_editor()
+        wait_canvas()
+        types = canvas_types()
+        expect(types.count("zone") == 4 and types.count("doc_content") == 1, f"zone: {types}")
+        # Campo: il gruppo "Struttura documento" compare per primo.
+        canvas.locator("[data-rs-type=zone]").first.click()
+        add_block("field")
+        box = page.locator(".o_rs_props .o_rs_path_field input")
+        box.click()
+        page.wait_for_selector(".o_rs_fs_group")
+        groups = [t.strip() for t in page.locator(".o_rs_fs_group").all_inner_texts()]
+        featured = page.locator(".o_rs_fs_featured").all_inner_texts()
+        expect(groups and groups[0] == "Struttura documento" and any("(logo)" in f for f in featured),
+               f"gruppi {groups}, campi {featured[:4]}")
+        page.locator(".o_rs_fs_featured", has_text="(vat)").click()
+        # Forma: onda con il colore primario dell'azienda.
+        canvas.locator("[data-rs-type=zone]").first.click()
+        add_block("shape")
+        page.wait_for_selector(".o_rs_props .o_rs_shape_type")
+        expect(page.locator(".o_rs_props .o_rs_color_primary.btn-primary").count() == 1, "colore primario non scelto")
+        wait_canvas()
+        expect(canvas.locator("[data-rs-type=shape] svg path").count() >= 1, "onda non disegnata")
+        save_dialog(comment="struttura di prova", new_version=True)
+        back_to_form()
+        expect(page.locator(".o_form_view .o_rs_configure_layout").count() == 1, "pulsante Configura struttura assente")
+        page.click(".o_form_view .o_rs_configure_layout")
+        page.wait_for_selector(".modal .o_field_widget[name=report_layout_id]")
+        names = page.locator(".modal .o_field_widget[name=report_layout_id]").inner_text()
+        expect(f"Struttura {STAMP}" in names, f"strutture proposte: {names!r}")
+        page.locator(".modal .o_selection_badge", has_text=f"Struttura {STAMP}").click()
+        page.wait_for_selector(f".modal .o_selection_badge.active:has-text('Struttura {STAMP}')")
+        page.wait_for_timeout(1500)
+        page.locator(".modal .btn-close").first.click()
+        page.wait_for_timeout(800)
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Saved Layouts").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        return f"zone {types.count('zone')}, gruppo {groups[0]!r}, onda col primario, proposta in Configura struttura"
+
     def export_import():
         """Azioni > Esporta report: popup col formato (XML / JSON); il JSON si reimporta con Importa."""
         import os
@@ -1521,6 +1570,7 @@ with sync_playwright() as p:
         step(page, "scheda_report", report_page)
         step(page, "blocchi_pagina", blocks_page)
         step(page, "template", templates_flow)
+        step(page, "struttura_documento", layout_flow)
         step(page, "esporta_importa", export_import)
         step(page, "ricerca", search_by_name)
         step(page, "nuovo_da_report_studio", new_from_studio_report)

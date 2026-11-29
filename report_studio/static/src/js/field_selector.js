@@ -145,6 +145,9 @@ export class FieldSelector extends Component {
         filter: { type: Function, optional: true },
         placeholder: { type: String, optional: true },
         class: { type: String, optional: true },
+        // Fields shown first in a group of their own (e.g. Document Layout).
+        featured: { type: Array, optional: true },
+        featuredLabel: { type: String, optional: true },
     };
 
     setup() {
@@ -171,6 +174,23 @@ export class FieldSelector extends Component {
             label: `${field.string} (${field.name})`,
             path: ctx.prefix + field.name,
         }));
+        if (this.props.featured?.length && !ctx.prefix) {
+            let featured = matchFields(this.props.featured, ctx.term);
+            if (this.props.filter) {
+                featured = featured.filter(this.props.filter);
+            }
+            if (featured.length) {
+                options.unshift(
+                    { label: this.props.featuredLabel || "", header: true, classList: "o_rs_fs_group" },
+                    ...featured.map((field) => ({
+                        label: `${field.string} (${field.name})`,
+                        path: field.name,
+                        classList: "o_rs_fs_featured",
+                    })),
+                    { label: _t("Other fields"), header: true, classList: "o_rs_fs_group" }
+                );
+            }
+        }
         if (fields.length > SUGGESTIONS || !fields.length) {
             options.push({
                 label: _t("Search More..."),
@@ -183,6 +203,9 @@ export class FieldSelector extends Component {
     }
 
     onSelect(option) {
+        if (option.header) {
+            return;
+        }
         if (option.searchMore) {
             this.dialog.add(FieldSearchDialog, {
                 model: this.props.model,

@@ -16,6 +16,23 @@
         </div>
     </t>
 
+    <t t-name="report_studio.CompanyColorInput">
+        <span class="d-inline-flex align-items-center gap-1 o_rs_company_color">
+            <input type="color" class="form-control form-control-color form-control-sm"
+                   t-att-title="props.title or ''" t-att-value="shown" t-att-disabled="isCompany"
+                   t-on-input="(ev) => props.onChange(ev.target.value)"/>
+            <button type="button" t-attf-class="btn btn-sm px-1 o_rs_color_primary {{ props.value === 'primary' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                    t-att-title="props.colors.primary" t-on-click="() => this.toggle('primary')" t-esc="'P'"/>
+            <button type="button" t-attf-class="btn btn-sm px-1 o_rs_color_secondary {{ props.value === 'secondary' ? 'btn-primary' : 'btn-outline-secondary' }}"
+                    t-att-title="props.colors.secondary" t-on-click="() => this.toggle('secondary')" t-esc="'S'"/>
+            <t t-if="props.allowNone">
+                <button t-if="props.value" type="button" class="btn btn-sm btn-link px-1 o_rs_clear_color"
+                        title="No color" t-on-click="() => props.onChange('')">×</button>
+                <small t-else="" class="text-muted fst-italic">none</small>
+            </t>
+        </span>
+    </t>
+
     <t t-name="report_studio.FieldSearchDialog">
         <Dialog title.translate="Choose a Field" size="'lg'" bodyClass="'o_rs_field_search'">
             <nav class="mb-2">
@@ -148,8 +165,10 @@
                                 <option t-att-value="px"><t t-esc="px"/> px</option>
                             </t>
                         </select>
-                        <input type="color" class="form-control form-control-color form-control-sm o_rs_table_border_color"
-                               title="Border line color" t-model="state.borders.color"/>
+                        <span class="o_rs_table_border_color">
+                            <CompanyColorInput value="state.borders.color" colors="props.labels.company_colors"
+                                               title.translate="Border line color" onChange="(v) => state.borders.color = v || '#000000'"/>
+                        </span>
                     </div>
                 </div>
                 <!-- Columns -->
@@ -199,12 +218,8 @@
     <t t-name="report_studio.ColorPicker">
         <div class="d-flex align-items-center gap-1 mt-1 o_rs_color" t-att-data-key="key">
             <small t-if="title" class="text-muted o_rs_style_label"><t t-esc="title"/></small>
-            <input type="color" class="form-control form-control-color form-control-sm"
-                   t-att-value="target[key] or '#ffffff'"
-                   t-on-input="(ev) => target[key] = ev.target.value"/>
-            <button t-if="target[key]" type="button" class="btn btn-sm btn-link px-1 o_rs_clear_color"
-                    title="No color" t-on-click="() => target[key] = ''">×</button>
-            <small t-else="" class="text-muted fst-italic">none</small>
+            <CompanyColorInput value="target[key] or ''" colors="props.labels.company_colors" allowNone="true"
+                               onChange="(v) => target[key] = v"/>
         </div>
     </t>
 
