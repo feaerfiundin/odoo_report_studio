@@ -918,6 +918,61 @@ with sync_playwright() as p:
         go_list()
         return f"blocchi in elenco, scheda senza stampa, nuovo blocco con {count} versioni, disattivato non proposto"
 
+    def templates_flow():
+        """Template: salva come template, inserisci dal pulsante, bloccato nel report, modificato dal menu Template."""
+        open_from_list(f"Smoke {STAMP}")
+        wait_canvas()
+        page.click(f"{topbar} .o_rs_btn_save_template")
+        page.fill(".o_rs_save_template_dialog .o_rs_template_name", f"Tpl {STAMP}")
+        page.click(".o_rs_template_save")
+        text = notification_text()
+        expect("Template salvato" in text, text)
+        # Inserimento dal pulsante Template (mai dalla colonna Blocchi).
+        tools = page.locator(".o_rs_toolbox .o_rs_tool").all_inner_texts()
+        expect(not any(f"Tpl {STAMP}" in t for t in tools), "template nella colonna Blocchi")
+        before = canvas_types().count("template")
+        page.click(f"{topbar} .o_rs_btn_template")
+        page.locator(".o_rs_template_dialog .o_rs_template_choice", has_text=f"Tpl {STAMP}").click()
+        page.wait_for_selector(".o_rs_template_props")
+        wait_canvas()
+        ref = canvas.locator("[data-rs-type=template]").last
+        page.wait_for_function(
+            "() => document.querySelector('.o_rs_canvas_frame').contentDocument"
+            ".querySelectorAll('[data-rs-type=template]').length > %d" % before, timeout=15000)
+        expect(ref.locator("[data-rs-path]").count() == 0, "blocchi del template selezionabili nel report")
+        expect(page.locator(f"{topbar} .o_rs_btn_save_block").is_disabled(), "Salva come blocco attivo su un template")
+        path = ref.get_attribute("data-rs-path")
+        expect("." not in path, f"template non a livello pagina: {path}")
+        save_dialog(comment="con template", new_version=True)
+        # Modifica dal menu Template: nuova versione con un testo nuovo.
+        go_list()
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Template").first.click()
+        page.wait_for_selector(f"{row}:has-text('Tpl {STAMP}')")
+        page.locator(f"{row} td[name=name]", has_text=f"Tpl {STAMP}").first.click()
+        page.wait_for_selector(".o_form_view .o_rs_open_editor")
+        expect(page.locator(".o_form_view .o_rs_add_print_menu").count() == 0, "menu Stampa su un template")
+        open_editor()
+        wait_canvas()
+        expect(page.locator(f"{topbar} .o_rs_btn_template").count() == 0, "pulsante Template nell'editor di un template")
+        canvas.locator("body").click(position={"x": 3, "y": 3})
+        add_block("text")
+        page.fill(".o_rs_props textarea", f"Aggiornato {STAMP}")
+        save_dialog(comment="testo nuovo", new_version=True)
+        back_to_form()
+        page.locator(".o_breadcrumb a", has_text="Template").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        # Il report mostra subito la nuova versione del template, senza modifiche.
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Saved Layouts").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        open_from_list(f"Smoke {STAMP}")
+        wait_canvas()
+        live = canvas.locator("[data-rs-type=template]", has_text=f"Aggiornato {STAMP}").count()
+        expect(live >= 1, "il report non mostra la nuova versione del template")
+        go_list()
+        return f"template salvato, inserito a livello pagina ({path}), bloccato, aggiornato dal menu Template"
+
     def export_import():
         """Azioni > Esporta report: popup col formato (XML / JSON); il JSON si reimporta con Importa."""
         import os
@@ -1465,6 +1520,7 @@ with sync_playwright() as p:
         step(page, "ordina_per_nome", sort_by_name)   # qui l'elenco ha almeno due report
         step(page, "scheda_report", report_page)
         step(page, "blocchi_pagina", blocks_page)
+        step(page, "template", templates_flow)
         step(page, "esporta_importa", export_import)
         step(page, "ricerca", search_by_name)
         step(page, "nuovo_da_report_studio", new_from_studio_report)

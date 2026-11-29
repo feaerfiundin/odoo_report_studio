@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 12:51+0000\n"
-"PO-Revision-Date: 2026-11-29 12:51+0000\n"
+"POT-Creation-Date: 2026-11-29 13:41+0000\n"
+"PO-Revision-Date: 2026-11-29 13:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -138,15 +138,27 @@ msgstr "Una riga doppia richiede almeno 3 px per mostrare entrambe le linee."
 
 #. module: report_studio
 #. odoo-python
-#: code:addons/report_studio/models/rs_report.py:0
-msgid "A reusable block cannot be printed."
-msgstr "Un blocco riutilizzabile non si può stampare."
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A section repeated on every page needs a height in mm"
+msgstr "Una sezione ripetuta su ogni pagina richiede un'altezza in mm"
 
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
-msgid "A section repeated on every page needs a height in mm"
-msgstr "Una sezione ripetuta su ogni pagina richiede un'altezza in mm"
+msgid "A template can only be on the page, not inside other blocks"
+msgstr "Un template può stare solo nella pagina, non dentro altri blocchi"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A template cannot be free QWeb"
+msgstr "Un template non può essere in QWeb libero"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "A template cannot contain other templates"
+msgstr "Un template non può contenere altri template"
 
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__message_needaction
@@ -338,6 +350,7 @@ msgstr "Numero allegati"
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__user_id
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Author"
 msgstr "Autore"
 
@@ -640,6 +653,13 @@ msgid "Create Editable Copy"
 msgstr "Crea copia editabile"
 
 #. module: report_studio
+#: model_terms:ir.actions.act_window,help:report_studio.action_rs_template
+msgid ""
+"Create one with New, or in the editor of a report press \"Save as "
+"Template\"."
+msgstr "Creane uno con Nuovo, oppure nell'editor di un report premi \"Salva come template\"."
+
+#. module: report_studio
 #: model_terms:ir.actions.act_window,help:report_studio.action_rs_block
 msgid ""
 "Create one with New, or in the editor select a block and press \"Save as "
@@ -868,6 +888,12 @@ msgstr "Sezione vuota: selezionala e aggiungi blocchi"
 #: code:addons/report_studio/models/rs_block.py:0
 msgid "Enter the name of the block."
 msgstr "Inserisci il nome del blocco."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_template.py:0
+msgid "Enter the name of the template."
+msgstr "Inserisci il nome del template."
 
 #. module: report_studio
 #. odoo-javascript
@@ -1136,6 +1162,12 @@ msgid "Imported report"
 msgstr "Report importato"
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Imported template"
+msgstr "Template importato"
+
+#. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__in_print_menu
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "In Print Menu"
@@ -1182,6 +1214,18 @@ msgstr "Spaziatura interna"
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 msgid "Insert Block"
 msgstr "Inserisci blocco"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid "Insert a Report Studio Template"
+msgstr "Inserisci un template di Report Studio"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Insert a template in the page (not copied: always its active version)"
+msgstr "Inserisci un template nella pagina (non viene copiato: sempre la sua versione attiva)"
 
 #. module: report_studio
 #. odoo-python
@@ -1319,6 +1363,24 @@ msgstr "Documento di partenza non valido."
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Invalid template in the file."
+msgstr "Template non valido nel file."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Invalid template: %r"
+msgstr "Template non valido: %r"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_template.py:0
+msgid "Invalid template: %s"
+msgstr "Template non valido: %s"
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Invalid translation (%(what)s, %(code)s)"
 msgstr "Traduzione non valida (%(what)s, %(code)s)"
@@ -1438,6 +1500,7 @@ msgstr "Impostazioni della lingua cambiate dalla scheda del report"
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Last Modified"
 msgstr "Ultima modifica"
 
@@ -1589,6 +1652,7 @@ msgstr "Modalità"
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Model"
 msgstr "Modello"
 
@@ -1730,6 +1794,12 @@ msgstr "Nessun record di %s da mostrare: creane uno per vedere la pagina."
 
 #. module: report_studio
 #. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid "No active template for this document."
+msgstr "Nessun template attivo per questo documento."
+
+#. module: report_studio
+#. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "No border"
 msgstr "Nessun bordo"
@@ -1769,6 +1839,11 @@ msgstr "Nessun report"
 #: model_terms:ir.actions.act_window,help:report_studio.action_rs_block
 msgid "No reusable block"
 msgstr "Nessun blocco riutilizzabile"
+
+#. module: report_studio
+#: model_terms:ir.actions.act_window,help:report_studio.action_rs_template
+msgid "No template"
+msgstr "Nessun template"
 
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__active
@@ -1872,6 +1947,12 @@ msgid "Only a Report Studio Administrator can change Report Studio roles."
 msgstr "Solo un Amministratore di Report Studio può modificare i ruoli Report Studio."
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Only reports can be printed, not blocks or templates."
+msgstr "Si possono stampare solo i report, non i blocchi o i template."
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 msgid ""
@@ -1891,6 +1972,13 @@ msgstr "Solo con la stampa nella lingua del cliente: la pagina, chiamata dalla v
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Open Visual Editor"
 msgstr "Open Visual Editor"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Open the template"
+msgstr "Apri il template"
 
 #. module: report_studio
 #. odoo-javascript
@@ -2107,6 +2195,12 @@ msgstr "Record non trovato."
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Record used for the page data"
 msgstr "Record usato per i dati della pagina"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Record:"
+msgstr "Record del template:"
 
 #. module: report_studio
 #. odoo-javascript
@@ -2383,6 +2477,18 @@ msgstr "Salvataggio non riuscito"
 
 #. module: report_studio
 #. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid "Save the Page as a Template"
+msgstr "Salva la pagina come template"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Save the blocks of the page as a new template"
+msgstr "Salva i blocchi della pagina come nuovo template"
+
+#. module: report_studio
+#. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Save the selected block as a reusable block"
 msgstr "Salva il blocco selezionato come blocco riutilizzabile"
@@ -2406,6 +2512,7 @@ msgstr "Saved Layouts"
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_block.py:0
+#: code:addons/report_studio/models/rs_template.py:0
 msgid "Saved from the editor"
 msgstr "Salvato dall'editor"
 
@@ -2641,13 +2748,45 @@ msgstr "Nome tecnico del modulo che conterrà il file XML: i riferimenti fra i t
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report__report_kind__template
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Template"
 msgstr "Template"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Template %s not found"
+msgstr "Template %s non trovato"
 
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__report_key
 msgid "Template Technical Name"
 msgstr "Nome tecnico del template"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__template_view_id
+msgid "Template View"
+msgstr "Vista del template"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Template saved: insert it with the Template button"
+msgstr "Template salvato: inseriscilo con il pulsante Template"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "Template: %s"
+msgstr "Template: %s"
+
+#. module: report_studio
+#: model:ir.actions.act_window,name:report_studio.action_rs_template
+#: model:ir.ui.menu,name:report_studio.menu_report_studio_templates
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
+msgid "Templates"
+msgstr "Template"
 
 #. module: report_studio
 #. odoo-python
@@ -2721,6 +2860,14 @@ msgid "The blocks inside use the fields of %s."
 msgstr "I blocchi interni usano i campi di %s."
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid ""
+"The blocks of the page become a new template (templates already in the page "
+"are left out). This report does not change."
+msgstr "I blocchi della pagina diventano un nuovo template (i template già presenti nella pagina sono esclusi). Questo report non cambia."
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The border must be an object"
@@ -2749,6 +2896,14 @@ msgstr "La cella uscirebbe dalla griglia."
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The cells do not cover the whole grid"
 msgstr "Le celle non coprono tutta la griglia"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid ""
+"The changes of the report not saved yet will be lost. Open the template "
+"anyway?"
+msgstr "Le modifiche al report non ancora salvate andranno perse. Aprire comunque il template?"
 
 #. module: report_studio
 #. odoo-python
@@ -2787,6 +2942,13 @@ msgstr "La definizione deve essere un oggetto JSON"
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
+msgid ""
+"The field %(link)r does not lead to %(model)s, the model of the template"
+msgstr "Il campo %(link)r non porta a %(model)s, il modello del template"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
 msgid "The field %r is not a contact (many2one to res.partner)"
 msgstr "Il campo %r non è un contatto (many2one a res.partner)"
 
@@ -2801,6 +2963,12 @@ msgstr "Il file viene da un Report Studio più recente: aggiorna il modulo."
 #: code:addons/report_studio/models/rs_report_export.py:0
 msgid "The file contains no report."
 msgstr "Il file non contiene report."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "The file does not contain a template used by a report."
+msgstr "Il file non contiene un template usato da un report."
 
 #. module: report_studio
 #. odoo-python
@@ -2839,6 +3007,12 @@ msgid ""
 "The one configured in Odoo (Settings → Companies → Document Layout). It "
 "applies to all documents."
 msgstr "Quella configurata in Odoo (Impostazioni → Società → Layout documenti). Vale per tutti i documenti."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_template.py:0
+msgid "The page has no blocks to save as a template."
+msgstr "La pagina non ha blocchi da salvare come template."
 
 #. module: report_studio
 #. odoo-python
@@ -2898,6 +3072,28 @@ msgid "The table source %r must be a one2many or many2many field"
 msgstr "La sorgente della tabella %r deve essere un campo one2many o many2many"
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid ""
+"The template is not copied: the report shows it as it is and always prints "
+"its active version. It is changed only from the Templates menu."
+msgstr "Il template non viene copiato: il report lo mostra così com'è e stampa sempre la sua versione attiva. Si modifica solo dal menu Template."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/lib/compiler.py:0
+msgid "The template is on %(model)s: choose the field that leads to it"
+msgstr "Il template è su %(model)s: scegli il campo che porta a esso"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_template.py:0
+msgid ""
+"The template is used by these reports (also in old versions or drafts): %s. "
+"Archive it instead."
+msgstr "Il template è usato da questi report (anche in versioni vecchie o bozze): %s. Archivialo invece di eliminarlo."
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "The version does not belong to this report."
@@ -2941,6 +3137,14 @@ msgstr "Questo blocco non si può salvare come blocco riutilizzabile."
 #: code:addons/report_studio/models/rs_report_export.py:0
 msgid "This is not a Report Studio export file."
 msgstr "Questo non è un file esportato da Report Studio."
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid ""
+"This template is not part of the report: it always prints its active version"
+" and can be changed only from the template itself."
+msgstr "Questo template non fa parte del report: stampa sempre la sua versione attiva e si modifica solo dal template stesso."
 
 #. module: report_studio
 #. odoo-javascript
@@ -3033,6 +3237,7 @@ msgstr "Tipo di blocco sconosciuto: %r"
 
 #. module: report_studio
 #. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Unsaved changes"
 msgstr "Modifiche non salvate"
@@ -3119,6 +3324,7 @@ msgstr "Versione salvata"
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__version_ids
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_template_view_list
 msgid "Versions"
 msgstr "Versioni"
 
@@ -3299,6 +3505,12 @@ msgstr "es. DDT num:"
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "e.g. Delivery note"
 msgstr "es. DDT"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+msgid "e.g. Letterhead"
+msgstr "es. Carta intestata"
 
 #. module: report_studio
 #. odoo-javascript

@@ -759,5 +759,55 @@ def etree_ok(arch):
     xml.dom.minidom.parseString(arch)
 
 
+class TemplateRefTest(unittest.TestCase):
+    TEMPLATES = {
+        7: {"key": "report_studio.rs_template_7", "model": "sale.order", "name": "Letterhead"},
+        8: {"key": "report_studio.rs_template_8", "model": "res.partner", "name": "Address"},
+    }
+
+    def compile_(self, children, annotate=False, templates=TEMPLATES.get):
+        return compiler.compile_definition(
+            {"children": children}, "sale.order", KEY, resolver=resolver,
+            annotate=annotate, templates=templates,
+        )
+
+    def test_same_model_and_link(self):
+        xml = self.compile_([{"type": "template", "template_id": 7}])
+        self.assertIn('<t t-call="report_studio.rs_template_7"><t t-set="o" t-value="o"/></t>', xml)
+        xml = self.compile_([{"type": "template", "template_id": 8, "link": "partner_id"}])
+        self.assertIn('<t t-if="o.partner_id">', xml)
+        self.assertIn('t-call="report_studio.rs_template_8"><t t-set="o" t-value="o.partner_id"/>', xml)
+        etree_ok(xml)
+
+    def test_errors(self):
+        bad = [
+            [{"type": "template", "template_id": 9}],                      # unknown
+            [{"type": "template", "template_id": "7"}],                    # not an id
+            [{"type": "template", "template_id": 8}],                      # other model
+            [{"type": "template", "template_id": 8, "link": "order_line"}],  # not many2one
+            [{"type": "section", "children": [{"type": "template", "template_id": 7}]}],  # not page level
+        ]
+        for children in bad:
+            with self.assertRaises(compiler.CompileError, msg=children):
+                self.compile_(children)
+        with self.assertRaises(compiler.CompileError):           # no templates inside a template
+            self.compile_([{"type": "template", "template_id": 7}], templates=None)
+
+    def test_annotated_label_and_fragment(self):
+        xml = self.compile_([{"type": "template", "template_id": 7}], annotate=True)
+        self.assertIn('data-rs-type="template"', xml)
+        self.assertIn("Template: Letterhead", xml)
+        fragment = compiler.compile_fragment(
+            {"children": [{"type": "field", "path": "name"}]}, "sale.order",
+            "report_studio.rs_template_7", resolver=resolver,
+        )
+        self.assertTrue(fragment.startswith('<t t-name="report_studio.rs_template_7">'))
+        self.assertIn('t-field="o.name"', fragment)
+        self.assertNotIn("external_layout", fragment)
+        with self.assertRaises(compiler.CompileError):
+            compiler.compile_fragment({"mode": "qweb", "arch": "<t/>"}, "sale.order",
+                                      "report_studio.rs_template_7")
+
+
 if __name__ == "__main__":
     unittest.main()

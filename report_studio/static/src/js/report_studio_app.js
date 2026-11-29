@@ -14,7 +14,14 @@ import { addColumn, ensureWidths, removeColumn, setWidth, totalWidth } from "./c
 import { setSize as setGridSize, setSpan as setCellSpan } from "./grid_layout";
 import { FieldSelector } from "./field_selector";
 import { TableStyleDialog, cleanTableStyle } from "./table_style_dialog";
-import { LinkDialog, SaveBlockDialog, SaveDialog, VersionsDialog } from "./editor_dialogs";
+import {
+    LinkDialog,
+    SaveBlockDialog,
+    SaveDialog,
+    SaveTemplateDialog,
+    TemplatePickDialog,
+    VersionsDialog,
+} from "./editor_dialogs";
 
 // Fields that can be the source of a Table.
 const isX2many = (field) => ["one2many", "many2many"].includes(field.type);
@@ -126,6 +133,9 @@ span.o_rs_cv_block { display: inline-block; min-width: 1em; }
 .o_rs_cv_empty { color: #999; font-style: italic; font-size: 12px; padding: 4px 0; }
 .o_rs_cv_invalid { background: #fff3cd; color: #856404; padding: 2px 6px; font-size: 12px; }
 .o_rs_cv_if_label { font-size: 11px; color: #714B67; }
+.o_rs_cv_template { background: repeating-linear-gradient(135deg, rgba(1, 126, 132, .04) 0 8px, transparent 8px 16px); }
+.o_rs_cv_template_label { font-size: 11px; color: #017e84; }
+.o_rs_cv_template_label::before { content: "\\f023  "; font-family: FontAwesome; }
 .o_rs_cv_if_false { font-size: 11px; color: #999; font-style: italic; }
 td.o_rs_cv_column, td.o_rs_cv_cell { outline-offset: -2px; }
 .o_rs_cv_page_break { border-top: 2px dashed #714B67; color: #714B67; font-size: 11px; text-align: center; }
@@ -564,6 +574,9 @@ export class ReportStudioApp extends Component {
             draftComment: "",
             // reusable blocks usable in this report (custom content)
             customBlocks: [],
+            // templates usable in this report, kind of the edited record
+            templates: [],
+            reportKind: "report",
             // visual view
             canvasHtml: "",
             canvasError: "",
@@ -862,13 +875,14 @@ export class ReportStudioApp extends Component {
         const [report] = await this.orm.read(
             "rs.report",
             [reportId],
-            ["name", "model_name", "current_version_id", "report_mode", "active", "enabled"],
+            ["name", "model_name", "current_version_id", "report_mode", "active", "enabled", "report_kind"],
             { context: { active_test: false } }
         );
         this.state.reportId = reportId;
         this.state.reportName = report.name;
         this.state.modelName = report.model_name;
         this.state.mode = report.report_mode;
+        this.state.reportKind = report.report_kind;
         this.state.archived = !report.active;
         this.state.canWrite = this.userCanWrite && report.active;
         this.state.enabled = report.enabled;
@@ -884,6 +898,7 @@ export class ReportStudioApp extends Component {
         this.state.draftComment = extra.draft_comment || "";
         const parsed = JSON.parse(extra.draft_definition || version.definition);
         await this.loadCustomBlocks();
+        await this.loadTemplates();
         if (parsed.mode === "qweb") {
             this.state.mode = "qweb";
             this.state.qwebText = parsed.arch || "";
@@ -991,6 +1006,7 @@ export class ReportStudioApp extends Component {
         else if (block.type === "if" && block.path) detail = `${block.path} ${block.op} ${block.value ?? ""}`;
         else if (block.type === "columns") detail = String(block.children.length);
         else if (block.type === "grid") detail = `${block.rows.length} × ${block.columns.length}`;
+        else if (block.type === "template") detail = this.templateName(block.template_id);
         else if (block.type === "cell") detail = _t("row %(row)s, column %(col)s", { row: block.row + 1, col: block.col + 1 });
         detail = (detail || "").trim();
         if (detail.length > 40) detail = detail.slice(0, 40) + "…";
@@ -1110,8 +1126,10 @@ export class ReportStudioApp extends Component {
         if (!payload) return;
         const target = this.dropTarget(ev);
         const moving = payload.kind === "move" && findNode(this.state.definition.children, payload.uid);
-        // A block cannot go inside itself; columns live only in Columns blocks.
-        if (!target || (moving && (FIXED_TYPES.includes(moving.node.type) || ownsList(moving.node, target.list)))) {
+        // A block cannot go inside itself; columns live only in Columns blocks;
+        // a template stays on the page.
+        const pageOnly = moving && moving.node.type === "template" && target?.list !== this.state.definition.children;
+        if (!target || pageOnly || (moving && (FIXED_TYPES.includes(moving.node.type) || ownsList(moving.node, target.list)))) {
             this.dropInfo = null;
             this.canvasTools.drop.style.display = "none";
             return;
@@ -1289,6 +1307,96 @@ export class ReportStudioApp extends Component {
             block.content = this.labels.blocks.text;
         }
         this.insertAtSelection(block);
+    }
+
+    // ----- templates (page level, referenced, never copied) -----
+
+    async loadTemplates() {
+        this.state.templates =
+            this.state.reportKind === "report"
+                ? await this.orm.call("rs.report", "get_templates_for_model", [this.state.modelName]).catch(() => [])
+                : [];
+    }
+
+    templateName(templateId) {
+        return this.state.templates?.find((t) => t.id === templateId)?.name || `#${templateId}`;
+    }
+
+    async openTemplatePick() {
+        await this.loadTemplates();
+        this.dialog.add(TemplatePickDialog, {
+            templates: this.state.templates,
+            onChoose: (template) => this.insertTemplate(template),
+        });
+    }
+
+    // Reference to the template, on the page: after the page level block that
+    // contains the selection, otherwise at the end.
+    async insertTemplate(template) {
+        let link = "";
+        if (!template.same_model) {
+            let choice = template.links.length === 1 ? template.links[0] : null;
+            if (!choice) {
+                choice = await new Promise((resolve) => {
+                    this.dialog.add(
+                        LinkDialog,
+                        { blockName: template.name, links: template.links, onChoose: resolve },
+                        { onClose: () => resolve(null) }
+                    );
+                });
+            }
+            if (!choice) return;
+            link = choice.name;
+        }
+        const block = withUids({ type: "template", template_id: template.id, link });
+        const root = this.state.definition.children;
+        const path = this.pathOfUid(this.state.selectedUid);
+        const index = path === null ? root.length : Number(path.split(".")[0]) + 1;
+        root.splice(index, 0, block);
+        this.state.selectedUid = block._uid;
+        this.markDirty();
+    }
+
+    openSaveTemplate() {
+        this.dialog.add(SaveTemplateDialog, {
+            onSave: async (name) => {
+                try {
+                    await this.orm.call("rs.report", "create_template_from_editor", [
+                        name,
+                        this.state.modelName,
+                        cleanDefinition(this.state.definition).children,
+                    ]);
+                } catch (error) {
+                    this.notification.add(errorMessage(error, _t("Save failed")), { type: "danger" });
+                    return false;
+                }
+                await this.loadTemplates();
+                this.notification.add(_t("Template saved: insert it with the Template button"), {
+                    type: "success",
+                });
+                return true;
+            },
+        });
+    }
+
+    // Template page (form) in a new breadcrumb step.
+    openTemplate(templateId) {
+        const open = () =>
+            this.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: "rs.report",
+                res_id: templateId,
+                views: [[false, "form"]],
+                target: "current",
+            });
+        if (!this.state.dirty) return open();
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Unsaved changes"),
+            body: _t("The changes of the report not saved yet will be lost. Open the template anyway?"),
+            confirmLabel: _t("Open the template"),
+            confirm: open,
+            cancel: () => {},
+        });
     }
 
     // Copy of a reusable block for this report: its paths get the prefix of

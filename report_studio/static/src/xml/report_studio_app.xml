@@ -220,16 +220,23 @@
                                 </option>
                             </t>
                         </select>
-                        <t t-call="report_studio.TopButtonSoon">
-                            <t t-set="icon" t-value="'fa-th-large'"/><t t-set="label" t-value="soonButtons.template"/>
-                        </t>
-                        <t t-call="report_studio.TopButtonSoon">
-                            <t t-set="icon" t-value="'fa-bookmark-o'"/><t t-set="label" t-value="soonButtons.saveTemplate"/>
-                            <t t-set="extraClass" t-value="'o_rs_tb_small'"/>
+                        <t t-if="state.reportKind === 'report'">
+                            <button class="btn o_rs_tb_btn btn-outline-secondary o_rs_btn_template"
+                                    title="Insert a template in the page (not copied: always its active version)"
+                                    t-att-disabled="!state.canWrite or state.mode === 'qweb'"
+                                    t-on-click="openTemplatePick">
+                                <i class="fa fa-th-large"/><span t-esc="soonButtons.template"/>
+                            </button>
+                            <button class="btn o_rs_tb_btn o_rs_tb_small btn-outline-secondary o_rs_btn_save_template"
+                                    title="Save the blocks of the page as a new template"
+                                    t-att-disabled="!state.canWrite or state.mode === 'qweb'"
+                                    t-on-click="openSaveTemplate">
+                                <i class="fa fa-bookmark-o"/><span t-esc="soonButtons.saveTemplate"/>
+                            </button>
                         </t>
                         <button class="btn o_rs_tb_btn o_rs_tb_small btn-outline-secondary o_rs_btn_save_block"
                                 title="Save the selected block as a reusable block"
-                                t-att-disabled="!state.canWrite or !selected or ['column', 'cell'].includes(selected.type) or state.mode === 'qweb'"
+                                t-att-disabled="!state.canWrite or !selected or ['column', 'cell', 'template'].includes(selected.type) or state.mode === 'qweb'"
                                 t-on-click="openSaveBlock">
                             <i class="fa fa-cube"/><span>Save as Block</span>
                         </button>
@@ -640,6 +647,15 @@
                                     <label class="form-label">Height (mm)</label>
                                     <input type="number" min="1" max="200" step="1" class="form-control o_rs_spacer_height"
                                            t-model.number="selected.height" t-on-change="markDirty"/>
+                                </t>
+
+                                <t t-if="selected.type === 'template'">
+                                    <div class="text-muted mb-2 o_rs_template_props">This template is not part of the report: it always prints its active version and can be changed only from the template itself.</div>
+                                    <div t-if="selected.link" class="small mb-2">Record: <span class="font-monospace" t-esc="selected.link"/></div>
+                                    <button type="button" class="btn btn-sm btn-outline-primary o_rs_open_template"
+                                            t-on-click="() => this.openTemplate(selected.template_id)">
+                                        <i class="fa fa-external-link me-1"/>Open the template
+                                    </button>
                                 </t>
 
                                 <t t-if="selected.type === 'page_break'">

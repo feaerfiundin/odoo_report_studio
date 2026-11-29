@@ -29,6 +29,13 @@ Blocks::
     {"type": "page_break"}
     {"type": "columns", "divider": true, "margins": <margins>,
      "children": [{"type": "column", "margins": <margins>, "children": [...]}, ...]}
+    {"type": "template", "template_id": 7, "link": "partner_id"}
+
+A Template block is a reference to a Report Studio template (page level
+only): it calls the stable QWeb template of the template's active version,
+on the document or on the record of the many2one field ``link``. Its
+content is not part of the report and cannot be changed from it. The caller
+gives ``templates(id) -> {"key", "model", "name"} | None``.
 
 Font (every key optional; missing or empty = the layout's)::
 
@@ -211,8 +218,9 @@ class CompileError(ValueError):
 
 
 class _Context:
-    def __init__(self, resolver, annotate=False, gettext=None, root_model=None):
+    def __init__(self, resolver, annotate=False, gettext=None, root_model=None, templates=None):
         self.resolver = resolver
+        self.templates = templates
         self.annotate = annotate
         self.gettext = gettext or _identity
         self.root_model = root_model
@@ -507,6 +515,9 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
     if btype == "section":
         return _render_section(block, model, var, depth, ctx, tree_path)
 
+    if btype == "template":
+        return _render_template_ref(block, model, var, depth, ctx)
+
     if btype == "separator":
         style = block.get("style", "solid")
         if style not in SEPARATOR_STYLES:
@@ -629,6 +640,45 @@ def _render_block(block, model, var, depth, ctx, tree_path=""):
         return ['<t t-if="%s">' % _attr(expression)] + children + ["</t>"]
 
     raise CompileError(_("Unknown block type: %r"), btype)
+
+
+def _render_template_ref(block, model, var, depth, ctx):
+    """Call of a Report Studio template (see the module docstring)."""
+    if depth != 0:
+        raise CompileError(_("A template can only be on the page, not inside other blocks"))
+    if ctx.templates is None:
+        raise CompileError(_("A template cannot contain other templates"))
+    template_id = block.get("template_id")
+    if not isinstance(template_id, int) or isinstance(template_id, bool):
+        raise CompileError(_("Invalid template: %r"), template_id)
+    info = ctx.templates(template_id)
+    if not info:
+        raise CompileError(_("Template %s not found"), template_id)
+    link = block.get("link") or ""
+    if link:
+        ftype, comodel = _check_path(link, model, ctx)
+        if ftype is not None and (ftype != "many2one" or comodel != info["model"]):
+            raise CompileError(
+                _("The field %(link)r does not lead to %(model)s, the model of the template"),
+                {"link": link, "model": info["model"]},
+            )
+        record = "%s.%s" % (var, link)
+    else:
+        if model is not None and info["model"] != model:
+            raise CompileError(
+                _("The template is on %(model)s: choose the field that leads to it"),
+                {"model": info["model"]},
+            )
+        record = var
+    lines = [
+        '<t t-if="%s">' % _attr(record),
+        '<t t-call="%s"><t t-set="o" t-value="%s"/></t>' % (_attr(info["key"]), _attr(record)),
+        "</t>",
+    ]
+    if ctx.annotate:
+        label = ctx.gettext(_("Template: %s")) % info["name"]
+        lines.insert(0, '<div class="o_rs_cv_template_label">%s</div>' % escape(label))
+    return lines
 
 
 def _color(value, what):
@@ -1348,8 +1398,20 @@ def _parse(definition, report_key):
     return definition
 
 
+def compile_fragment(definition, model, key, resolver=None, gettext=None):
+    """Stable QWeb template of a Report Studio template: only the blocks of the
+    page, with ``o`` = the record (no layout: the report calling it has one)."""
+    definition = _parse(definition, key)
+    if definition.get("mode") == "qweb":
+        raise CompileError(_("A template cannot be free QWeb"))
+    ctx = _Context(resolver, gettext=gettext, root_model=model)
+    body = _render_children(definition.get("children", []), model, "o", 0, ctx)
+    return "\n".join(['<t t-name="%s">' % key] + body + ["</t>"])
+
+
 def compile_templates(
-    definition, model, report_key, resolver=None, annotate=False, gettext=None
+    definition, model, report_key, resolver=None, annotate=False, gettext=None,
+    templates=None,
 ):
     """Compile a definition into the QWeb templates of the report.
 
@@ -1373,7 +1435,9 @@ def compile_templates(
     if layout not in LAYOUTS:
         raise CompileError(_("Layout not allowed: %r"), layout)
 
-    ctx = _Context(resolver, annotate=annotate, gettext=gettext, root_model=model)
+    ctx = _Context(
+        resolver, annotate=annotate, gettext=gettext, root_model=model, templates=templates
+    )
     lang_field = _print_lang(definition, model, ctx)
     body = _render_children(definition.get("children", []), model, "o", 0, ctx)
     page = (
@@ -1420,7 +1484,8 @@ def compile_templates(
 
 
 def compile_definition(
-    definition, model, report_key, resolver=None, annotate=False, gettext=None
+    definition, model, report_key, resolver=None, annotate=False, gettext=None,
+    templates=None,
 ):
     """All the templates of ``compile_templates`` joined, main one first.
 
@@ -1437,5 +1502,6 @@ def compile_definition(
             resolver=resolver,
             annotate=annotate,
             gettext=gettext,
+            templates=templates,
         )
     )

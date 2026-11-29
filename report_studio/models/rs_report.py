@@ -62,7 +62,7 @@ class RsReport(models.Model):
     # chatter, archive), without print action: its content is copied into the
     # reports (custom content of the editor toolbox).
     report_kind = fields.Selection(
-        [("report", "Report"), ("block", "Reusable Block")],
+        [("report", "Report"), ("block", "Reusable Block"), ("template", "Template")],
         string="Type",
         default="report",
         required=True,
@@ -402,8 +402,8 @@ class RsReport(models.Model):
     def action_add_print_menu(self):
         """Button "Add to Print Menu" (Reports page)."""
         self.check_access("write")
-        if self.filtered(lambda r: r.report_kind == "block"):
-            raise UserError(self.env._("A reusable block cannot be printed."))
+        if self.filtered(lambda r: r.report_kind != "report"):
+            raise UserError(self.env._("Only reports can be printed, not blocks or templates."))
         if self.filtered(lambda r: not r.active):
             raise UserError(
                 self.env._(
@@ -505,6 +505,8 @@ class RsReport(models.Model):
                 resolver=self._resolve_field,
                 annotate=annotate,
                 gettext=self._gettext,
+                # Only reports use templates (a block or a template cannot).
+                templates=self._template_info if self.report_kind == "report" else None,
             )
         except CompileError as exc:
             raise UserError(
@@ -537,7 +539,7 @@ class RsReport(models.Model):
     def _ensure_report_action(self, report_key):
         """Create the print action on first use, then point it to the active version."""
         self.ensure_one()
-        if self.report_kind == "block":
+        if self.report_kind != "report":
             return
         if self.action_id:
             self.action_id.sudo().write({"report_name": report_key})
@@ -728,6 +730,7 @@ class RsReport(models.Model):
                 "separator": _("Separator"),
                 "spacer": _("Spacer"),
                 "page_break": _("Page Break"),
+                "template": _("Template"),
             },
             "margins": {
                 "top": _("Top"),

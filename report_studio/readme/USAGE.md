@@ -40,6 +40,16 @@ JSON, QWeb / XML, chatter, **Active** switch and archive. The editor offers
 the active blocks in the **Custom Content** group and inserts a copy of their
 active version: later changes of a block do not touch the reports.
 
+Templates (menu **Templates**): page level content (e.g. a letterhead or
+the general conditions), created with **New** or with **Save as Template**
+in the editor of a report. They have the same page as the blocks (versions,
+notes, JSON, QWeb / XML, chatter, Active switch, archive). The **Template**
+button of the editor inserts an active template in the page, on the
+document or on a linked record (e.g. the customer): it is not copied, the
+report shows it locked and always prints its active version. A template is
+changed only from its own page; a template used by a report cannot be
+deleted (archive it).
+
 Export: select reports in Saved Layouts (or Reports) and use **Actions →
 Export Report**. The popup offers **QWeb XML**, a data file for an Odoo
 module (QWeb templates and print action, working without Report Studio

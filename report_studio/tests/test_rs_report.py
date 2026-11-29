@@ -275,15 +275,18 @@ class TestRsReport(TransactionCase):
         archived = self.report.copy({"name": "Archived"})
         archived.action_archive()
         Report = self.env["rs.report"].with_context(context)
-        everything = Report.search([])
+        domain = safe_eval(action.domain)           # only reports, not blocks or templates
+        self.assertEqual(domain, [("report_kind", "=", "report")])
+        self.env["rs.report"].search([("report_kind", "!=", "report")]).enabled = False
+        everything = Report.search(domain)
         self.assertIn(self.report, everything)
         self.assertIn(inactive, everything)
         self.assertNotIn(archived, everything)
         # filters of the search view
         search = self.env.ref("report_studio.rs_report_view_search").arch_db
         self.assertIn("filter_inactive", search)
-        self.assertEqual(Report.search([("enabled", "=", False)]), inactive)       # Inactive
-        self.assertEqual(Report.search([("active", "=", False)]), archived)        # Archived
+        self.assertEqual(Report.search(domain + [("enabled", "=", False)]), inactive)  # Inactive
+        self.assertEqual(Report.search(domain + [("active", "=", False)]), archived)   # Archived
         # List and search load; Active follows Last Modified.
         views = Report.get_views([(action.view_id.id, "list"), (action.search_view_id.id, "search")])
         arch = views["views"]["list"]["arch"]
@@ -661,6 +664,116 @@ class TestRsReport(TransactionCase):
         self.report.message_post(body="still possible")       # chatter stays usable
         self.report.action_unarchive()
         self.report.name = "Changed"
+
+    def _template(self, name, model, children):
+        Report = self.env["rs.report"]
+        return Report.browse(Report.with_context(default_report_kind="template").create_template_from_editor(
+            name, model, children))
+
+    def _print(self, report, order):
+        html, _fmt = self.env["ir.actions.report"]._render_qweb_html(
+            report.action_id.report_name, [order.id])
+        return html
+
+    def test_template_referenced_and_live(self):
+        order = self._sale_order()
+        template = self._template("Letterhead", "sale.order", [
+            {"type": "text", "content": "Letterhead one"}, {"type": "field", "path": "name"}])
+        self.assertEqual(template.report_kind, "template")
+        self.assertFalse(template.action_id)
+        self.assertTrue(template.template_view_id)
+        offered = {t["id"]: t for t in self.env["rs.report"].get_templates_for_model("sale.order")}
+        self.assertTrue(offered[template.id]["same_model"])
+        # partner template reached through partner_id
+        address = self._template("Address", "res.partner", [{"type": "field", "path": "name"}])
+        links = {t["id"]: t for t in self.env["rs.report"].get_templates_for_model("sale.order")}
+        self.assertIn("partner_id", [link["name"] for link in links[address.id]["links"]])
+        self.report._create_version(json.dumps({"children": [
+            {"type": "template", "template_id": template.id},
+            {"type": "text", "content": "Body"},
+            {"type": "template", "template_id": address.id, "link": "partner_id"}]}))
+        html = self._print(self.report, order)
+        self.assertIn(b"Letterhead one", html)
+        self.assertIn(order.name.encode(), html)
+        self.assertIn(order.partner_id.name.encode(), html)
+        # a new active version of the template: the report prints it at once,
+        # without a new version of the report
+        report_versions = self.report.version_count
+        template.action_save_version(json.dumps({"children": [
+            {"type": "text", "content": "Letterhead two"}]}), "new text")
+        html = self._print(self.report, order)
+        self.assertIn(b"Letterhead two", html)
+        self.assertNotIn(b"Letterhead one", html)
+        self.assertEqual(self.report.version_count, report_versions)
+        # back to version 1 of the template
+        template.activate_version_by_id(template.version_ids.filtered(lambda v: v.version_no == 1).id)
+        self.assertIn(b"Letterhead one", self._print(self.report, order))
+
+    def test_template_rules(self):
+        template = self._template("Head", "sale.order", [{"type": "text", "content": "Head"}])
+        # page level only
+        with self.assertRaises(UserError):
+            self.report._create_version(json.dumps({"children": [{"type": "section", "children": [
+                {"type": "template", "template_id": template.id}]}]}))
+        # wrong model without link, link to another model
+        address = self._template("Addr", "res.partner", [{"type": "text", "content": "A"}])
+        with self.assertRaises(UserError):
+            self.report._create_version(json.dumps({"children": [
+                {"type": "template", "template_id": address.id}]}))
+        with self.assertRaises(UserError):
+            self.report._create_version(json.dumps({"children": [
+                {"type": "template", "template_id": template.id, "link": "partner_id"}]}))
+        # no templates inside templates or blocks; no print action
+        with self.assertRaises(UserError):
+            template.action_save_version(json.dumps({"children": [
+                {"type": "template", "template_id": address.id, "link": "partner_id"}]}))
+        with self.assertRaises(UserError):
+            template.action_add_print_menu()
+        # "Save as Template" leaves template references out
+        saved = self._template("Saved", "sale.order", [
+            {"type": "template", "template_id": template.id}, {"type": "text", "content": "x"}])
+        self.assertEqual(json.loads(saved.current_version_id.definition)["children"],
+                         [{"type": "text", "content": "x"}])
+        # inactive: not offered, the reports keep printing it; used: cannot be deleted
+        self.report._create_version(json.dumps({"children": [
+            {"type": "template", "template_id": template.id}]}))
+        template.enabled = False
+        self.assertNotIn(template.id, [t["id"] for t in self.env["rs.report"].get_templates_for_model("sale.order")])
+        self.assertIn(b"Head", self._print(self.report, self._sale_order()))
+        with self.assertRaises(UserError):
+            template.unlink()
+        view = saved.template_view_id
+        saved.unlink()
+        self.assertFalse(view.exists())
+
+    def test_template_export(self):
+        from odoo.tools import convert
+        order = self._sale_order()
+        template = self._template("Letter Head", "sale.order", [{"type": "text", "content": "From template"}])
+        self.report._create_version(json.dumps({"children": [
+            {"type": "template", "template_id": template.id}]}))
+        content, _name = self._export(self.report, "xml", module="rs_tpl_test")
+        self.assertIn('<template id="template_letter_head">', content)
+        self.assertIn('t-call="rs_tpl_test.template_letter_head"', content)
+        self.assertNotIn("rs_template_", content)
+        with tempfile.NamedTemporaryFile(suffix=".xml") as xml_file:
+            xml_file.write(content.encode())
+            xml_file.seek(0)
+            convert.convert_xml_import(self.env, "rs_tpl_test", xml_file, mode="init")
+        html, _fmt = self.env["ir.actions.report"]._render_qweb_html(
+            "rs_tpl_test.report_test_report", [order.id])
+        self.assertIn(b"From template", html)
+        # JSON: the template travels with the report and is matched on import
+        data = self.report._export_json_data()
+        self.assertEqual([t["name"] for t in data["templates"]], ["Letter Head"])
+        imported = self.env["rs.report"].browse(self.env["rs.report"].import_reports(json.dumps(data)))
+        ref = json.loads(imported.current_version_id.definition)["children"][0]
+        self.assertEqual(ref["template_id"], template.id)          # same name and model: reused
+        template.name = "Renamed"
+        imported = self.env["rs.report"].browse(self.env["rs.report"].import_reports(json.dumps(data)))
+        ref = json.loads(imported.current_version_id.definition)["children"][0]
+        new_template = self.env["rs.report"].browse(ref["template_id"])
+        self.assertEqual((new_template.name, new_template.report_kind), ("Letter Head", "template"))
 
     def _sale_order(self):
         partner = self.env["res.partner"].create({"name": "Preview customer"})

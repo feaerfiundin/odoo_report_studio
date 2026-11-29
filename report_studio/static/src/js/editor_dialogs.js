@@ -234,3 +234,44 @@ export class LinkDialog extends Component {
         this.props.close();
     }
 }
+
+// Popup of the Template button: the active templates usable in this report.
+export class TemplatePickDialog extends Component {
+    static template = "report_studio.TemplatePickDialog";
+    static components = { Dialog };
+    static props = {
+        close: Function,
+        templates: Array,
+        onChoose: Function,
+    };
+
+    choose(template) {
+        this.props.close();
+        this.props.onChoose(template);
+    }
+}
+
+// Popup "Save as Template": name of the new template.
+export class SaveTemplateDialog extends Component {
+    static template = "report_studio.SaveTemplateDialog";
+    static components = { Dialog };
+    static props = {
+        close: Function,
+        onSave: Function,
+    };
+
+    setup() {
+        this.state = useState({ name: "", saving: false });
+    }
+
+    async save() {
+        this.state.saving = true;
+        try {
+            if (await this.props.onSave(this.state.name)) {
+                this.props.close();
+            }
+        } finally {
+            this.state.saving = false;
+        }
+    }
+}

@@ -140,4 +140,36 @@
         </Dialog>
     </t>
 
+    <t t-name="report_studio.TemplatePickDialog">
+        <Dialog title.translate="Insert a Report Studio Template" size="'md'" bodyClass="'o_rs_template_dialog'">
+            <p class="small text-muted">The template is not copied: the report shows it as it is and always prints its active version. It is changed only from the Templates menu.</p>
+            <div t-if="!props.templates.length" class="text-muted o_rs_no_template">No active template for this document.</div>
+            <div class="list-group">
+                <t t-foreach="props.templates" t-as="template" t-key="template.id">
+                    <button type="button" class="list-group-item list-group-item-action o_rs_template_choice"
+                            t-att-data-id="template.id" t-on-click="() => this.choose(template)">
+                        <i class="fa fa-th-large me-2"/><t t-esc="template.name"/>
+                        <small class="text-muted ms-1" t-esc="'(' + template.model + ' · v' + template.version + ')'"/>
+                    </button>
+                </t>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-secondary" t-on-click="props.close">Discard</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="report_studio.SaveTemplateDialog">
+        <Dialog title.translate="Save the Page as a Template" size="'md'" bodyClass="'o_rs_save_template_dialog'">
+            <p class="small text-muted">The blocks of the page become a new template (templates already in the page are left out). This report does not change.</p>
+            <label class="form-label">Name</label>
+            <input class="form-control o_rs_template_name" t-model="state.name" placeholder="e.g. Letterhead"/>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary o_rs_template_save" t-att-disabled="state.saving or !state.name.trim()"
+                        t-on-click="save">Save</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Discard</button>
+            </t>
+        </Dialog>
+    </t>
+
 </templates>

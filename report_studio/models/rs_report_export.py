@@ -10,6 +10,8 @@ from lxml import etree
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .rs_template import TEMPLATE_KEY, _template_ids
+
 JSON_FORMAT = "report_studio"
 JSON_FORMAT_VERSION = 1
 MODULE_RE = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -27,8 +29,25 @@ class RsReport(models.Model):
 
     # ----- JSON (export / import in Report Studio) -----
 
+    def _used_templates(self):
+        """Templates referenced by the active versions of these reports."""
+        ids = set()
+        for report in self:
+            ids |= _template_ids(report.current_version_id.definition)
+        templates = self.sudo().with_context(active_test=False).browse(sorted(ids)).exists()
+        return templates.filtered(lambda r: r.report_kind == "template") - self
+
     def _export_json_data(self):
         reports = []
+        templates = [
+            {
+                "id": template.id,
+                "name": template.name,
+                "model": template.model_name,
+                "definition": json.loads(template.current_version_id.definition),
+            }
+            for template in self._used_templates()
+        ]
         for report in self:
             paper = report.paperformat_id.sudo()
             reports.append(
@@ -52,7 +71,45 @@ class RsReport(models.Model):
             "format": JSON_FORMAT,
             "format_version": JSON_FORMAT_VERSION,
             "reports": reports,
+            # Templates referenced by the reports (not exported themselves):
+            # on import they are matched by name and model, or created.
+            "templates": templates,
         }
+
+    @api.model
+    def _import_templates(self, items):
+        """{old id: new id} of the templates of an export file."""
+        mapping = {}
+        for item in items or []:
+            if not isinstance(item, dict) or not isinstance(item.get("definition"), dict):
+                raise UserError(self.env._("Invalid template in the file."))
+            model = self._get_model(item.get("model"))
+            template = self.search(
+                [("report_kind", "=", "template"), ("name", "=", item.get("name")),
+                 ("model_id", "=", model.id)],
+                limit=1,
+            )
+            if not template:
+                template = self.with_context(
+                    rs_initial_definition=json.dumps(item["definition"]),
+                    rs_initial_comment=self.env._("Imported from a file"),
+                ).create(
+                    {"name": item.get("name") or self.env._("Imported template"),
+                     "report_kind": "template", "model_id": model.id}
+                )
+            mapping[item.get("id")] = template.id
+        return mapping
+
+    @api.model
+    def _remap_templates(self, definition, mapping):
+        for child in definition.get("children") or []:
+            if isinstance(child, dict) and child.get("type") == "template":
+                if child.get("template_id") not in mapping:
+                    raise UserError(
+                        self.env._("The file does not contain a template used by a report.")
+                    )
+                child["template_id"] = mapping[child["template_id"]]
+        return definition
 
     @api.model
     def import_reports(self, content):
@@ -77,6 +134,7 @@ class RsReport(models.Model):
         if not isinstance(items, list) or not items:
             raise UserError(self.env._("The file contains no report."))
         existing = set(self.with_context(active_test=False).search([]).mapped("name"))
+        template_ids = self._import_templates(data.get("templates"))
         ids = []
         for item in items:
             if not isinstance(item, dict) or not isinstance(item.get("definition"), dict):
@@ -105,7 +163,9 @@ class RsReport(models.Model):
                     record = self.env["report.paperformat"].search([("name", "=", paper)], limit=1)
                 vals["paperformat_id"] = record.id or False
             report = self.with_context(
-                rs_initial_definition=json.dumps(item["definition"]),
+                rs_initial_definition=json.dumps(
+                    self._remap_templates(item["definition"], template_ids)
+                ),
                 rs_initial_comment=self.env._("Imported from a file"),
             ).create(vals)
             ids.append(report.id)
@@ -125,6 +185,24 @@ class RsReport(models.Model):
             )
         root = etree.Element("odoo")
         used = set()
+        # Templates referenced by the reports: QWeb templates of the module.
+        template_keys = {}
+        for template in self._used_templates():
+            ident = "template_%s" % _slug(template.name)
+            while ident in used:
+                ident += "_2"
+            used.add(ident)
+            template_keys[TEMPLATE_KEY % template.id] = ident
+            root.append(
+                etree.Comment(
+                    " Template %s (%s), Report Studio version %s "
+                    % (template.name.replace("--", "-"), template.model_name,
+                       template.current_version_id.version_no)
+                )
+            )
+            root.append(
+                self._xml_template(template.sudo().template_view_id.arch_db, ident, {}, module)
+            )
         for report in self:
             ident = base = "report_%s" % _slug(report.name)
             counter = 1
@@ -152,6 +230,7 @@ class RsReport(models.Model):
                 )
             keys = {view.key: "%s%s" % (ident, "_document" if view == version.document_view_id else "")
                     for view in views}
+            keys.update(template_keys)
             # The page first: the main template calls it.
             for view in version.document_view_id | version.view_id:
                 root.append(self._xml_template(view.arch_db, keys[view.key], keys, module))

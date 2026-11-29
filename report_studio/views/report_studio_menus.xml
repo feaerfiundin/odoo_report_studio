@@ -44,4 +44,13 @@
         action="action_rs_block"
         sequence="30"
     />
+
+    <!-- Templates (page level content referenced by the reports). -->
+    <menuitem
+        id="menu_report_studio_templates"
+        name="Templates"
+        parent="menu_report_studio_root"
+        action="action_rs_template"
+        sequence="40"
+    />
 </odoo>
