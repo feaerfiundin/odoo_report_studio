@@ -4,7 +4,7 @@
     "name": "Report Studio",
     "summary": "Block based visual designer for QWeb/PDF reports, with versioning",
     "version": "18.0.0.6.0",
-    "development_status": "Alpha",
+    "development_status": "Beta",
     "category": "Reporting",
     "website": "https://github.com/feaerfiundin/odoo_report_studio",
     "author": "feaerfiundin",

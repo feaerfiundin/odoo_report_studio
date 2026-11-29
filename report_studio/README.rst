@@ -9,9 +9,9 @@ Report Studio
    !! Changes here may be overwritten: edit readme/.    !!
    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-.. |badge1| image:: https://img.shields.io/badge/maturity-Alpha-red.png
+.. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png
     :target: https://odoo-community.org/page/development-status
-    :alt: Alpha
+    :alt: Beta
 .. |badge2| image:: https://img.shields.io/badge/licence-AGPL--3-blue.png
     :target: http://www.gnu.org/licenses/agpl-3.0-standalone.html
     :alt: License: AGPL-3
@@ -72,10 +72,6 @@ into an editable free QWeb report (Administrators only).
 
 Texts, field labels and table headers can be translated, and a report can
 be printed in the language of the customer, like the native Odoo documents.
-
-.. IMPORTANT::
-   This is an alpha version, the data model and design can change at any time without warning.
-   Only for development or testing purpose, do not use in production.
 
 **Table of contents**
 
@@ -191,9 +187,22 @@ format, printed file name and attachment are set on the same page.
 Known issues / Roadmap
 ======================
 
-- Semantic blocks (company header, addresses, totals).
-- Report templates ("Template", "Save as Template"), test print and help,
-  shown as "coming soon" in the editor.
+- **Document backgrounds from images**: import a PNG (or JPEG) and convert
+  it to SVG (vectorization: color reduction and contour tracing), to use it
+  as the background of a document layout or in a Shape block. The colors
+  of the traced image can be replaced by the primary / secondary color of
+  the company, and the result is cleaned like the imported SVG images.
+- **Test Print and Help** buttons of the editor, still shown as
+  "coming soon".
+- **Semantic blocks**: ready made company header, addresses (invoicing,
+  delivery), totals with taxes, payment terms.
+- **Default invoice template**: a small bridge module to use a Report
+  Studio report as the invoice of the customer (Print button of the
+  invoice, template set on the contact).
+- **Drawing of shapes** in the editor (rectangles, circles, lines, waves
+  with control points), besides the ready made shapes and the imported SVG.
+- **Background image of Configure Document Layout** ("Custom" background)
+  chosen and previewed from Report Studio.
 
 Bug Tracker
 ===========

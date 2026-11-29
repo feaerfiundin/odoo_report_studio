@@ -18,6 +18,12 @@ addon | version | maintainers | summary
 
 <!-- /!\ do not modify below this line -->
 
+## Roadmap
+
+Next ideas for the module: see the
+[Known issues / Roadmap](report_studio/README.rst#known-issues--roadmap)
+section of the module README (source: `report_studio/readme/ROADMAP.md`).
+
 ## Licenses
 
 This repository is licensed under [AGPL-3.0](LICENSE).

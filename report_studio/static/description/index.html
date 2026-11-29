@@ -15,7 +15,7 @@
 !! with the structure of oca-gen-addon-readme.      !!
 !! Changes here may be overwritten: edit readme/.    !!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
-<p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Alpha" src="https://img.shields.io/badge/maturity-Alpha-red.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/licence-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/feaerfiundin/odoo_report_studio/tree/18.0/report_studio"><img alt="feaerfiundin/odoo_report_studio" src="https://img.shields.io/badge/github-feaerfiundin%2Fodoo__report__studio-lightgray.png?logo=github" /></a></p>
+<p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/licence-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/feaerfiundin/odoo_report_studio/tree/18.0/report_studio"><img alt="feaerfiundin/odoo_report_studio" src="https://img.shields.io/badge/github-feaerfiundin%2Fodoo__report__studio-lightgray.png?logo=github" /></a></p>
 <p>Visual designer for QWeb/PDF reports, built with blocks and with a
 permanent version history.</p>
 <p>Reports are designed in an editor with three panels: the toolbox on the
@@ -62,11 +62,6 @@ be saved with &quot;Save as Block&quot; and inserted in other reports from the
 into an editable free QWeb report (Administrators only).</p>
 <p>Texts, field labels and table headers can be translated, and a report can
 be printed in the language of the customer, like the native Odoo documents.</p>
-<div class="admonition important">
-<p class="first admonition-title">Important</p>
-<p class="last">This is an alpha version, the data model and design can change at any time without warning.
-Only for development or testing purpose, do not use in production.</p>
-</div>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">
@@ -184,9 +179,22 @@ format, printed file name and attachment are set on the same page.</p>
 <div class="section" id="known-issues-roadmap">
 <h1><a class="toc-backref" href="#toc-entry-3">Known issues / Roadmap</a></h1>
 <ul class="simple">
-<li>Semantic blocks (company header, addresses, totals).</li>
-<li>Report templates (&quot;Template&quot;, &quot;Save as Template&quot;), test print and help,
-shown as &quot;coming soon&quot; in the editor.</li>
+<li><strong>Document backgrounds from images</strong>: import a PNG (or JPEG) and convert
+it to SVG (vectorization: color reduction and contour tracing), to use it
+as the background of a document layout or in a Shape block. The colors
+of the traced image can be replaced by the primary / secondary color of
+the company, and the result is cleaned like the imported SVG images.</li>
+<li><strong>Test Print and Help</strong> buttons of the editor, still shown as
+&quot;coming soon&quot;.</li>
+<li><strong>Semantic blocks</strong>: ready made company header, addresses (invoicing,
+delivery), totals with taxes, payment terms.</li>
+<li><strong>Default invoice template</strong>: a small bridge module to use a Report
+Studio report as the invoice of the customer (Print button of the
+invoice, template set on the contact).</li>
+<li><strong>Drawing of shapes</strong> in the editor (rectangles, circles, lines, waves
+with control points), besides the ready made shapes and the imported SVG.</li>
+<li><strong>Background image of Configure Document Layout</strong> (&quot;Custom&quot; background)
+chosen and previewed from Report Studio.</li>
 </ul>
 </div>
 <div class="section" id="bug-tracker">
