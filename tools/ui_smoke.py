@@ -1544,8 +1544,9 @@ with sync_playwright() as p:
                 body: JSON.stringify({jsonrpc: '2.0', params: {model: 'rs.report', method, args,
                     kwargs: {context: {active_test: false}}}})}).then((r) => r.json());
             const ids = (await call('search', [[['name', 'like', stamp]]])).result || [];
-            if (ids.length) await call('unlink', [ids]);
-            return ids.length; }""", STAMP)
+            if (!ids.length) return 0;
+            const res = await call('unlink', [ids]);
+            return res.error ? `errore: ${res.error.data?.message || res.error.message}` : ids.length; }""", STAMP)
         print(f"Report di prova eliminati: {removed}")
     except Exception as exc:  # noqa
         print(f"Pulizia non riuscita: {exc}")

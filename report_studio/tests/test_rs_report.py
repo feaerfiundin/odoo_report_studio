@@ -745,6 +745,9 @@ class TestRsReport(TransactionCase):
         view = saved.template_view_id
         saved.unlink()
         self.assertFalse(view.exists())
+        # deleted together with the reports using it: allowed
+        (template | self.report).unlink()
+        self.assertFalse(template.exists())
 
     def test_template_export(self):
         from odoo.tools import convert

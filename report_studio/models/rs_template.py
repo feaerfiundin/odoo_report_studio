@@ -100,7 +100,8 @@ class RsReport(models.Model):
     def unlink(self):
         templates = self.filtered(lambda r: r.report_kind == "template")
         if templates:
-            users = templates._reports_using_templates()
+            # Reports deleted together with the template do not count.
+            users = templates._reports_using_templates() - self
             if users:
                 raise UserError(
                     self.env._(
