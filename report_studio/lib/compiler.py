@@ -1471,15 +1471,19 @@ def _render_grid(block, model, var, depth, ctx, tree_path):
     lines = ["<div%s>" % _style_attr(_margins_css(block.get("margins")), _align_css(block.get("align")))]
     lines.append(
         '<table class="o_rs_grid" style="width: 100%; table-layout: fixed; '
-        'border-collapse: collapse">'
+        'border-collapse: collapse; border: 0">'
     )
     if any(widths):
         lines.append(
             "<colgroup>%s</colgroup>"
             % "".join("<col%s/>" % _style_attr(w) for w in widths)
         )
+    # Borders only where set on the cells (see the Columns block).
+    lines.append('<tbody style="border: 0">')
     for r in range(n_rows):
-        lines.append("<tr%s>" % _style_attr("height: %gmm" % heights[r] if heights[r] else ""))
+        lines.append(
+            "<tr%s>" % _style_attr("border: 0", "height: %gmm" % heights[r] if heights[r] else "")
+        )
         for c in range(n_cols):
             if (r, c) not in starts:
                 continue
@@ -1532,7 +1536,7 @@ def _render_grid(block, model, var, depth, ctx, tree_path):
                 ["<td%s%s%s>" % (marks, spans, _style_attr(*css))] + children + ["</td>"]
             )
         lines.append("</tr>")
-    lines += ["</table>", "</div>"]
+    lines += ["</tbody>", "</table>", "</div>"]
     return lines
 
 
@@ -1562,6 +1566,8 @@ def _render_columns(block, model, var, depth, ctx, tree_path):
             raise CompileError(_("The Columns block can only contain columns"))
         column_path = "%s.%d" % (tree_path, index) if tree_path else str(index)
         css = [
+            # No border unless the divider (see the table below).
+            "border: 0",
             "width: %.4g%%" % width,
             "vertical-align: %s" % _column_valign(column),
             _margins_css(column.get("margins")),
@@ -1589,11 +1595,15 @@ def _render_columns(block, model, var, depth, ctx, tree_path):
             % _style_attr(
                 _margins_css(block.get("margins")), _align_css(block.get("align"))
             ),
+            # Inline "border: 0" on table, tbody, row and cells: Bootstrap gives
+            # them a solid 0 wide border that wkhtmltopdf draws as a grey line
+            # in the PDF; inline, it also holds in an exported module.
             '<table class="o_rs_columns" style="width: 100%; table-layout: fixed; '
-            'border-collapse: collapse"><tr>',
+            'border-collapse: collapse; border: 0"><tbody style="border: 0">'
+            '<tr style="border: 0">',
         ]
         + cells
-        + ["</tr></table>", "</div>"]
+        + ["</tr></tbody></table>", "</div>"]
     )
 
 

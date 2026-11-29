@@ -173,7 +173,10 @@ Export Report**. The popup offers **QWeb XML**, a data file for an Odoo
 module (QWeb templates and print action, working without Report Studio
 except for sections repeated on every page and the "Do not split across
 pages" style), or **JSON**, to import into Report Studio in this or another
-database with the **Import** button next to **New**. Imported reports start
+database with the **Import** button next to **New**. A document layout
+exported as XML gives its QWeb template and the record that offers it in
+Configure Document Layout; the file is compiled again from the active
+versions, so it works without Report Studio. Imported reports start
 at version 1, out of the Print menu.
 
 To print from the business documents (e.g. from the customer invoice), open

@@ -786,6 +786,8 @@ class TestRsReport(TransactionCase):
         zones["header"]["children"].append(
             {"type": "shape", "shape": "wave", "height": 20, "color": "primary", "opacity": 0.5})
         zones["footer"]["children"].append({"type": "text", "content": footer_text})
+        zones["footer"]["children"].append({"type": "columns", "children": [
+            {"type": "column", "children": []}, {"type": "column", "children": []}]})
         layout.action_save_version(json.dumps(definition), "markers")
         return layout
 
@@ -828,6 +830,29 @@ class TestRsReport(TransactionCase):
         view = layout.template_view_id
         layout.unlink()
         self.assertFalse(view.exists())
+
+    def test_document_layout_xml_export(self):
+        from odoo.tools import convert
+        layout = self._layout(header_text="XML HEADER", footer_text="XML FOOTER")
+        content, filename = self._export(layout, "xml", module="rs_layout_test")
+        self.assertEqual(filename, "studio_layout.xml")
+        self.assertIn('<template id="layout_studio_layout">', content)
+        self.assertIn('<record id="report_layout_studio_layout" model="report.layout">', content)
+        self.assertIn('<field name="view_id" ref="layout_studio_layout"/>', content)
+        self.assertNotIn("ir.actions.report", content)
+        self.assertIn('<tr style="border: 0">', content)      # no phantom borders without Report Studio
+        with tempfile.NamedTemporaryFile(suffix=".xml") as xml_file:
+            xml_file.write(content.encode())
+            xml_file.seek(0)
+            convert.convert_xml_import(self.env, "rs_layout_test", xml_file, mode="init")
+        record = self.env.ref("rs_layout_test.report_layout_studio_layout")
+        self.assertEqual(record.view_id.key, "rs_layout_test.layout_studio_layout")
+        # chosen by the company, without Report Studio's own layout
+        self.env.company.external_report_layout_id = record.view_id
+        self.report._create_version(json.dumps({"children": [{"type": "text", "content": "Body"}]}))
+        html = self._print(self.report, self._sale_order())
+        self.assertIn(b"XML HEADER", html)
+        self.assertIn(b"XML FOOTER", html)
 
     def test_company_colors_in_reports(self):
         self.env.company.primary_color = "#abcdef"

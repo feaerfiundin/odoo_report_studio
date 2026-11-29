@@ -10,6 +10,7 @@ from lxml import etree
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from ..lib.compiler import CompileError, compile_fragment, compile_layout
 from .rs_template import TEMPLATE_KEY, _template_ids
 
 JSON_FORMAT = "report_studio"
@@ -200,10 +201,11 @@ class RsReport(models.Model):
                        template.current_version_id.version_no)
                 )
             )
-            root.append(
-                self._xml_template(template.sudo().template_view_id.arch_db, ident, {}, module)
-            )
+            root.append(self._xml_template(template.sudo()._fresh_arch(), ident, {}, module))
         for report in self:
+            if report.report_kind == "layout":
+                root.extend(report.sudo()._xml_layout(used, module))
+                continue
             ident = base = "report_%s" % _slug(report.name)
             counter = 1
             while ident in used:
@@ -220,7 +222,11 @@ class RsReport(models.Model):
                     % (report.name.replace("--", "-"), report.model_name, version.version_no)
                 )
             )
-            sources = [view.arch_db for view in version.document_view_id] + [version.view_id.arch_db]
+            # Compiled again from the active definition: the exported file gets
+            # the current compiler output (e.g. fixes for wkhtmltopdf), the same
+            # content as the saved version.
+            archs = report.sudo()._fresh_report_archs(version)
+            sources = list(archs.values())
             if any(marker in source for source in sources for marker in STUDIO_ONLY):
                 root.append(
                     etree.Comment(
@@ -233,7 +239,7 @@ class RsReport(models.Model):
             keys.update(template_keys)
             # The page first: the main template calls it.
             for view in version.document_view_id | version.view_id:
-                root.append(self._xml_template(view.arch_db, keys[view.key], keys, module))
+                root.append(self._xml_template(archs[view.key], keys[view.key], keys, module))
             if report.report_kind == "report":
                 root.append(report.sudo()._xml_action(ident, module))
         etree.indent(root, space="    ")
@@ -253,6 +259,58 @@ class RsReport(models.Model):
             if call in keys:
                 element.set("t-call", "%s.%s" % (module, keys[call]))
         return template
+
+    def _xml_layout(self, used, module):
+        """Document layout: its QWeb template and the report.layout record that
+        offers it in Configure Document Layout (as web/data/report_layout.xml)."""
+        self.ensure_one()
+        ident = base = "layout_%s" % _slug(self.name)
+        counter = 1
+        while ident in used:
+            counter += 1
+            ident = "%s_%d" % (base, counter)
+        used.add(ident)
+        if not self.template_view_id:
+            self._sync_template_view()
+        nodes = [
+            etree.Comment(
+                " Document layout %s, Report Studio version %s: offered in Configure "
+                "Document Layout "
+                % (self.name.replace("--", "-"), self.current_version_id.version_no)
+            ),
+            self._xml_template(self._fresh_arch(), ident, {}, module),
+        ]
+        record = etree.Element("record", id="report_%s" % ident, model="report.layout")
+        etree.SubElement(record, "field", name="name").text = self.name
+        etree.SubElement(record, "field", name="sequence").text = "100"
+        etree.SubElement(record, "field", name="view_id", ref=ident)
+        nodes.append(record)
+        return nodes
+
+    def _fresh_arch(self):
+        """Stable QWeb template of a template or document layout, compiled
+        again from its active version."""
+        self.ensure_one()
+        definition = self.current_version_id.definition
+        try:
+            if self.report_kind == "layout":
+                return compile_layout(definition, self.template_view_id.key or "x",
+                                      resolver=self._resolve_field, gettext=self._gettext)
+            return compile_fragment(definition, self.model_name, TEMPLATE_KEY % self.id,
+                                    resolver=self._resolve_field, gettext=self._gettext)
+        except CompileError:
+            return self.template_view_id.arch_db
+
+    def _fresh_report_archs(self, version):
+        """{view key: arch} of a report version compiled again; the saved
+        views when the definition no longer compiles."""
+        self.ensure_one()
+        saved = {view.key: view.arch_db for view in version.view_id | version.document_view_id}
+        try:
+            fresh = dict(self._compile(version.definition, version.view_id.key))
+        except UserError:
+            return saved
+        return fresh if set(fresh) == set(saved) else saved
 
     def _xml_action(self, ident, module):
         self.ensure_one()

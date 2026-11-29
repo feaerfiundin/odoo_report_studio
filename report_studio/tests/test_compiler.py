@@ -511,12 +511,12 @@ class TestCompiler(unittest.TestCase):
         ] + [{"type": "cell", "row": 1, "col": c, "children": []} for c in range(3)]
         grid["rows"][1] = {"height": 12}
         xml = compile_([grid])
-        self.assertIn('<table class="o_rs_grid" style="width: 100%; table-layout: fixed; border-collapse: collapse">', xml)
+        self.assertIn('<table class="o_rs_grid" style="width: 100%; table-layout: fixed; border-collapse: collapse; border: 0">', xml)
         self.assertIn('<colgroup><col style="width: 33%"/><col style="width: 33%"/><col style="width: 33%"/></colgroup>', xml)
         self.assertIn('<td colspan="2" style="border: 0; border-top: 1px solid #333333;', xml)
         self.assertIn('<span t-field="o.name"/>', xml)
         self.assertIn("background-color: #eeeeee", xml)
-        self.assertIn('<tr style="height: 12mm">', xml)
+        self.assertIn('<tr style="border: 0; height: 12mm">', xml)
         self.assertEqual(xml.count("<td"), 5)
         etree_ok(xml)
 
@@ -922,6 +922,9 @@ class LayoutTablesTest(unittest.TestCase):
         xml = compile_([{"type": "columns", "children": [
             {"type": "column", "children": []}, {"type": "column", "children": []}]}])
         self.assertIn('<table class="o_rs_columns"', xml)
+        # borders removed inline too: an exported module has no Report Studio CSS
+        self.assertIn('<tbody style="border: 0"><tr style="border: 0">', xml)
+        self.assertIn('<td style="border: 0; width: 50%', xml)
 
 
 if __name__ == "__main__":

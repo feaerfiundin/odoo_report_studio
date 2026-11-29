@@ -478,8 +478,7 @@ with sync_playwright() as p:
             "row => [...row.children].map(c => Math.round(c.getBoundingClientRect().top + c.offsetHeight / 2))")
         expect(max(tops) - min(tops) <= 4, f"controlli della colonna su più righe: {tops}")
         # Margini della tabella.
-        page.locator(".o_rs_props .o_rs_margins input[data-side=left]").fill("6")
-        page.locator(".o_rs_props .o_rs_margins input[data-side=left]").press("Tab")
+        set_number(".o_rs_props .o_rs_margins input[data-side=left]", 6)
         wait_canvas()
         pad = canvas.locator("[data-rs-type=table] > div").first.get_attribute("style") or ""
         expect("6mm" in pad, f"margine della tabella: {pad!r}")
@@ -549,8 +548,7 @@ with sync_playwright() as p:
         page.wait_for_selector(".o_rs_props_title:text-is('Colonna')")
         wait_canvas()
         expect(not canvas.locator(".o_rs_cv_toolbar .o_rs_cv_delete").is_visible(), "una colonna si può eliminare")
-        page.fill(".o_rs_props .o_rs_margins input[data-side=left]", "4")
-        page.locator(".o_rs_props .o_rs_margins input[data-side=left]").press("Tab")
+        set_number(".o_rs_props .o_rs_margins input[data-side=left]", 4)
         add_block("text")
         page.fill(".o_rs_props textarea", "In colonna")
         # Da 3 a 2 colonne: il testo passa nell'ultima colonna rimasta.
@@ -564,8 +562,7 @@ with sync_playwright() as p:
         page.select_option(".o_rs_props .o_rs_separator_style", "dashed")
         page.select_option(".o_rs_props .o_rs_separator_thickness", "3")
         add_block("spacer")
-        page.fill(".o_rs_props .o_rs_spacer_height", "15")
-        page.locator(".o_rs_props .o_rs_spacer_height").press("Tab")
+        set_number(".o_rs_props .o_rs_spacer_height", 15)
         add_block("page_break")
         types = canvas_types()
         tail = types[types.index("columns"):]
@@ -1400,11 +1397,11 @@ with sync_playwright() as p:
         select_parent()
         page.wait_for_selector(".o_rs_props .o_rs_section_width_mode")
         page.select_option(".o_rs_props .o_rs_section_width_mode", "percent")
-        page.fill(".o_rs_props .o_rs_section_width_value", "50")
-        page.locator(".o_rs_props .o_rs_section_width_value").press("Tab")
+        set_number(".o_rs_props .o_rs_section_width_value", 50)
         page.click(".o_rs_props .o_rs_section_halign[data-halign=right]")
-        page.fill(".o_rs_props .o_rs_section_height", "30")
-        page.locator(".o_rs_props .o_rs_section_height").press("Tab")
+        set_number(".o_rs_props .o_rs_section_height", 30)
+        # I pulsanti di allineamento verticale compaiono con l'altezza.
+        page.wait_for_selector(".o_rs_props .o_rs_valign[data-key=valign] .o_rs_valign_btn[data-valign=middle]")
         page.click(".o_rs_props .o_rs_valign[data-key=valign] .o_rs_valign_btn[data-valign=middle]")
         page.select_option(".o_rs_props .o_rs_section_position", "footer")
         wait_canvas()
@@ -1463,8 +1460,7 @@ with sync_playwright() as p:
         # Prima cella: unita su 2 colonne, con un testo e un campo.
         grid.locator("td[data-rs-type=cell]").first.click()
         page.wait_for_selector(".o_rs_props_title:text-is('Cella')")
-        page.fill(".o_rs_props .o_rs_cell_colspan", "2")
-        page.locator(".o_rs_props .o_rs_cell_colspan").press("Tab")
+        set_number(".o_rs_props .o_rs_cell_colspan", 2)
         add_block("text")
         page.fill(".o_rs_props textarea", "Data di partenza:")
         select_parent()
