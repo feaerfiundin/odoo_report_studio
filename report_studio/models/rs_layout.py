@@ -172,5 +172,5 @@ class RsReport(models.Model):
     def action_configure_document_layout(self):
         """Button of the layout page: Configure Document Layout of Odoo."""
         return self.env["ir.actions.actions"]._for_xml_id(
-            "web.action_base_document_layout_configurator"
+            "report_studio.action_rs_document_layout"
         )

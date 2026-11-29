@@ -854,6 +854,46 @@ class TestRsReport(TransactionCase):
         self.assertIn(b"XML HEADER", html)
         self.assertIn(b"XML FOOTER", html)
 
+    def test_configure_document_layout_for_report_studio_admin(self):
+        layout = self._layout()
+        manager = new_test_user(self.env, login="rs_layout_manager",
+                                groups="base.group_user,report_studio.group_rs_manager")
+        self.assertFalse(manager.has_group("base.group_erp_manager"))
+        Wizard = self.env["base.document.layout"].with_user(manager)
+        wizard = Wizard.create({"report_layout_id": layout.report_layout_id.id,
+                                "external_report_layout_id": layout.template_view_id.id})
+        self.assertIn("RS HEADER", str(wizard.preview))
+        self.assertEqual(wizard.sudo().create_uid, manager)
+        # what the web client does: read with the many2one fields (ir.ui.view)
+        data = wizard.web_read({"external_report_layout_id": {"fields": {"display_name": {}}},
+                                "report_layout_id": {"fields": {"display_name": {}}}})
+        self.assertEqual(data[0]["report_layout_id"]["id"], layout.report_layout_id.id)
+        Wizard.onchange({}, [], {"external_report_layout_id": {"fields": {"display_name": {}}},
+                                  "preview": {}})
+        # another user's wizard is not reachable
+        other = self.env["base.document.layout"].create({})
+        with self.assertRaises(AccessError):
+            other.with_user(manager).web_read({"preview": {}})
+        wizard.write({"primary_color": "#112233", "report_footer": "<p>From Report Studio</p>"})
+        wizard.rs_document_layout_save()
+        company = self.env.company
+        self.assertEqual(company.external_report_layout_id, layout.template_view_id)
+        self.assertEqual(company.primary_color, "#112233")
+        # only the wizard fields, only the companies of the user, not directly
+        with self.assertRaises(AccessError):
+            Wizard.create({"company_id": self.env["res.company"].create({"name": "Other"}).id})
+        with self.assertRaises(AccessError):
+            company.with_user(manager).write({"name": "Hacked"})
+        # the layout page button is available to the Report Studio administrator
+        self.assertEqual(layout.with_user(manager).action_configure_document_layout()["res_model"],
+                         "base.document.layout")
+        # an editor cannot use the wizard
+        editor = new_test_user(self.env, login="rs_layout_editor",
+                               groups="base.group_user,report_studio.group_rs_editor")
+        with self.assertRaises(AccessError):
+            self.env["base.document.layout"].with_user(editor).create({})
+        company.external_report_layout_id = self.env.ref("web.external_layout_standard")
+
     def test_company_colors_in_reports(self):
         self.env.company.primary_color = "#abcdef"
         self.report._create_version(json.dumps({"children": [

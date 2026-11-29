@@ -166,7 +166,11 @@ imported SVG image (cleaned of scripts and external links), with company
 colors, opacity, size and "behind the next content". The **Page Number**
 block prints "Page 1 / 3". While active, a layout is offered in Configure
 Document Layout (button on its page), with Odoo's own preview; a layout
-chosen by a company cannot be deactivated, archived or deleted.
+chosen by a company cannot be deactivated, archived or deleted. The menu
+**Configure Document Layout** of Report Studio opens the same wizard of the
+General Settings, also for the Report Studio administrators who are not
+Odoo administrators: they can change only the fields of the wizard, for
+their own companies.
 
 Export: select reports in Saved Layouts (or Reports) and use **Actions →
 Export Report**. The popup offers **QWeb XML**, a data file for an Odoo

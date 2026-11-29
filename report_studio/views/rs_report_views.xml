@@ -62,7 +62,7 @@
                         icon="fa-cog"
                         class="o_rs_configure_layout"
                         invisible="not id or report_kind != 'layout' or not active or not enabled"
-                        groups="base.group_system"
+                        groups="report_studio.group_rs_manager,base.group_system"
                     />
                     <button
                         name="action_add_print_menu"
@@ -672,5 +672,38 @@
             <p class="o_view_nocontent_smiling_face">No document layout</p>
             <p>Create one with New: while active it is offered in Configure Document Layout, for every printed document of a company.</p>
         </field>
+    </record>
+
+    <!-- Configure Document Layout opened from Report Studio: the same wizard,
+         whose Continue button saves through rs_document_layout_save (also for
+         the Report Studio administrators who are not Odoo administrators).
+         Opened from the Settings, the wizard does not change. -->
+    <record id="view_base_document_layout_rs" model="ir.ui.view">
+        <field name="name">base.document.layout.form.report_studio</field>
+        <field name="model">base.document.layout</field>
+        <field name="inherit_id" ref="web.view_base_document_layout" />
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='document_layout_save']" position="attributes">
+                <attribute name="invisible">context.get('rs_layout_admin')</attribute>
+            </xpath>
+            <xpath expr="//button[@name='document_layout_save']" position="after">
+                <button
+                    string="Continue"
+                    class="btn-primary o_rs_layout_save"
+                    type="object"
+                    name="rs_document_layout_save"
+                    invisible="not context.get('rs_layout_admin')"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_rs_document_layout" model="ir.actions.act_window">
+        <field name="name">Configure Document Layout</field>
+        <field name="res_model">base.document.layout</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="web.view_base_document_layout" />
+        <field name="context">{'dialog_size': 'extra-large', 'rs_layout_admin': True}</field>
     </record>
 </odoo>

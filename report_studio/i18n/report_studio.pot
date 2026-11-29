@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 18:08+0000\n"
-"PO-Revision-Date: 2026-11-29 18:08+0000\n"
+"POT-Creation-Date: 2026-11-29 20:41+0000\n"
+"PO-Revision-Date: 2026-11-29 20:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -645,6 +645,11 @@ msgid "Comment"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model,name:report_studio.model_base_document_layout
+msgid "Company Document Layout"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Comparison value not allowed: %r"
@@ -663,6 +668,8 @@ msgid "Condition false for this record: content hidden"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.actions.act_window,name:report_studio.action_rs_document_layout
+#: model:ir.ui.menu,name:report_studio.menu_report_studio_configure_layout
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Configure Document Layout"
 msgstr ""
@@ -684,6 +691,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Content of the document (e.g. the lines of an invoice)"
+msgstr ""
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.view_base_document_layout_rs
+msgid "Continue"
 msgstr ""
 
 #. module: report_studio
@@ -3598,6 +3610,12 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/models/base_document_layout.py:0
+msgid "Unknown fields: %s"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Unknown zone: %r"
 msgstr ""
@@ -3810,6 +3828,12 @@ msgid ""
 " in the report/ folder of an Odoo module and list in its manifest. It works "
 "without Report Studio, except for the sections repeated on every page and "
 "the \"Do not split across pages\" style."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/base_document_layout.py:0
+msgid "You cannot configure the layout of this company."
 msgstr ""
 
 #. module: report_studio

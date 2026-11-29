@@ -8,3 +8,4 @@ access_rs_report_version_editor,rs.report.version editor,model_rs_report_version
 access_rs_report_export_system,rs.report.export system,model_rs_report_export,base.group_system,1,1,1,1
 access_rs_report_export_viewer,rs.report.export viewer,model_rs_report_export,group_rs_viewer,1,1,1,1
 access_ir_model_rs_editor,ir.model Report Studio editor,base.model_ir_model,group_rs_editor,1,0,0,0
+access_base_document_layout_rs_manager,base.document.layout Report Studio administrator,web.model_base_document_layout,group_rs_manager,1,1,1,0

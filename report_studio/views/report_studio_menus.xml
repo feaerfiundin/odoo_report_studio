@@ -62,4 +62,15 @@
         action="action_rs_layout"
         sequence="50"
     />
+
+    <!-- Configure Document Layout of Odoo (Settings > General Settings), also
+         for the Report Studio administrators who are not Odoo administrators. -->
+    <menuitem
+        id="menu_report_studio_configure_layout"
+        name="Configure Document Layout"
+        parent="menu_report_studio_root"
+        action="action_rs_document_layout"
+        sequence="60"
+        groups="report_studio.group_rs_manager,base.group_system"
+    />
 </odoo>

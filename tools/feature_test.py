@@ -99,8 +99,8 @@ def rpc(page, model, method, rpc_args, kwargs=None):
 
 
 def ensure_test_users(page):
-    """Utenti rs_ui_editor / rs_ui_viewer con ruolo e password di questa esecuzione."""
-    for login_name, role in (("rs_ui_editor", "editor"), ("rs_ui_viewer", "viewer")):
+    """Utenti rs_ui_editor / rs_ui_viewer / rs_ui_manager con ruolo e password di questa esecuzione."""
+    for login_name, role in (("rs_ui_editor", "editor"), ("rs_ui_viewer", "viewer"), ("rs_ui_manager", "manager")):
         ids = rpc(page, "res.users", "search", [[["login", "=", login_name]]],
                   {"context": {"active_test": False}})
         if not ids:
@@ -404,12 +404,60 @@ with sync_playwright() as p:
         step(page, name, fn)
     ctx.close()
 
+    # ---------------- amministratore di Report Studio, non amministratore di Odoo
+    ctx = browser.new_context(viewport={"width": 1600, "height": 1000})
+    page = ctx.new_page()
+    page.set_default_timeout(15000)
+    layout_state = {}
+
+    def manager_configura_struttura():
+        login(page, "rs_ui_manager", TEST_PASSWORD)
+        uid = rpc(page, "res.users", "search", [[["login", "=", "rs_ui_manager"]]])[0]
+        admin = [rpc(page, "res.users", "has_group", [[uid], xmlid])
+                 for xmlid in ("base.group_system", "base.group_erp_manager")]
+        expect(not any(admin), f"l'utente è amministratore di Odoo: {admin}")
+        company = rpc(page, "res.users", "read", [[uid], ["company_id"]])[0]["company_id"][0]
+        layout_state["company"] = company
+        layout_state["before"] = rpc(page, "res.company", "read", [[company], ["external_report_layout_id"]])[0]["external_report_layout_id"]
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Configura struttura documento").first.click()
+        page.wait_for_selector(".modal .o_selection_badge")
+        target = "Boxed" if not layout_state["before"] or "Boxed" not in layout_state["before"][1] else "Light"
+        page.locator(".modal .o_selection_badge", has_text=target).first.click()
+        page.wait_for_selector(f".modal .o_selection_badge.active:has-text('{target}')")
+        page.wait_for_timeout(800)
+        expect(page.locator(".modal button[name=document_layout_save]").count() == 0
+               or not page.locator(".modal button[name=document_layout_save]").is_visible(),
+               "pulsante standard visibile")
+        page.click(".modal .o_rs_layout_save")
+        page.wait_for_selector(".modal .o_rs_layout_save", state="detached", timeout=20000)
+        expect(not page.locator(".o_error_dialog, .o_notification.bg-danger").count(), "errore al salvataggio")
+        after = rpc(page, "res.company", "read", [[company], ["external_report_layout_id"]])[0]["external_report_layout_id"]
+        expect(after and target.lower() in after[1].lower() or (after and after != layout_state["before"]),
+               f"struttura dell'azienda: {after}")
+        return f"wizard aperto dal menu Report Studio, scelta {target!r} salvata ({after[1] if after else after})"
+
+    def editor_senza_configura():
+        login(page, "rs_ui_editor", TEST_PASSWORD)
+        count = page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Configura struttura documento").count()
+        expect(count == 0, "menu visibile all'editor")
+        return "menu non visibile all'editor"
+
+    for name, fn in [("manager_configura_struttura", manager_configura_struttura),
+                     ("editor_senza_configura", editor_senza_configura)]:
+        step(page, name, fn)
+    ctx.close()
+
     # ---------------- pulizia (non è un passo del test)
     ctx = browser.new_context()
     page = ctx.new_page()
     try:
         login(page, args.login, args.password)
         print(f"Report di prova eliminati: {remove_fixtures(page)}")
+        if layout_state.get("company"):
+            # Struttura dell'azienda com'era prima della prova.
+            before = layout_state["before"][0] if layout_state["before"] else False
+            rpc(page, "res.company", "write", [[layout_state["company"]], {"external_report_layout_id": before}])
+            print(f"Struttura dell'azienda ripristinata: {layout_state['before']}")
     except Exception as exc:  # noqa
         print(f"Pulizia non riuscita: {exc}")
     browser.close()
