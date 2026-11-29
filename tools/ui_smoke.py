@@ -38,6 +38,19 @@ steps = []
 step_no = 0
 
 
+
+STRUCTURE_MENUS = {
+    "Strutture documento": "report_studio.menu_report_studio_layouts_document",
+    "Configura struttura documento": "report_studio.menu_report_studio_configure_layout",
+}
+
+
+def open_structures_menu(page, item):
+    """Voce del menu Strutture (sottomenu a discesa della barra in alto); per
+    identificativo del menu, così non dipende dalla lingua dell'utente."""
+    page.locator(".o_main_navbar [data-menu-xmlid='report_studio.menu_report_studio_structures']").first.click()
+    page.locator(f".o-dropdown--menu [data-menu-xmlid='{STRUCTURE_MENUS[item]}']").first.click()
+
 def log_event(kind, text):
     events.append({"step": step_no, "kind": kind, "text": text[:2000]})
 
@@ -1001,7 +1014,7 @@ with sync_playwright() as p:
 
     def layout_flow():
         """Struttura documento: zone, campi del gruppo Struttura documento, forma con colore azienda, Configura struttura."""
-        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Strutture documento").first.click()
+        open_structures_menu(page, "Strutture documento")
         page.wait_for_selector(".o_control_panel .o_list_button_add")
         page.click(".o_control_panel .o_list_button_add")
         page.wait_for_selector(".o_form_view .o_field_widget[name=name] input")

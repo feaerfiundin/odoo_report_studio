@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 20:41+0000\n"
-"PO-Revision-Date: 2026-11-29 20:41+0000\n"
+"POT-Creation-Date: 2026-11-29 21:20+0000\n"
+"PO-Revision-Date: 2026-11-29 21:20+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -3014,6 +3014,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Structure"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.ui.menu,name:report_studio.menu_report_studio_structures
+msgid "Structures"
 msgstr ""
 
 #. module: report_studio

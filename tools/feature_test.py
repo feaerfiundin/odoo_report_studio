@@ -35,6 +35,19 @@ STAMP = "FT %s" % time.strftime("%H%M%S")
 results = []
 
 
+
+STRUCTURE_MENUS = {
+    "Strutture documento": "report_studio.menu_report_studio_layouts_document",
+    "Configura struttura documento": "report_studio.menu_report_studio_configure_layout",
+}
+
+
+def open_structures_menu(page, item):
+    """Voce del menu Strutture (sottomenu a discesa della barra in alto); per
+    identificativo del menu, così non dipende dalla lingua dell'utente."""
+    page.locator(".o_main_navbar [data-menu-xmlid='report_studio.menu_report_studio_structures']").first.click()
+    page.locator(f".o-dropdown--menu [data-menu-xmlid='{STRUCTURE_MENUS[item]}']").first.click()
+
 def step(page, name, fn):
     try:
         info = fn() or ""
@@ -419,7 +432,7 @@ with sync_playwright() as p:
         company = rpc(page, "res.users", "read", [[uid], ["company_id"]])[0]["company_id"][0]
         layout_state["company"] = company
         layout_state["before"] = rpc(page, "res.company", "read", [[company], ["external_report_layout_id"]])[0]["external_report_layout_id"]
-        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Configura struttura documento").first.click()
+        open_structures_menu(page, "Configura struttura documento")
         page.wait_for_selector(".modal .o_selection_badge")
         target = "Boxed" if not layout_state["before"] or "Boxed" not in layout_state["before"][1] else "Light"
         page.locator(".modal .o_selection_badge", has_text=target).first.click()
@@ -438,9 +451,15 @@ with sync_playwright() as p:
 
     def editor_senza_configura():
         login(page, "rs_ui_editor", TEST_PASSWORD)
-        count = page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Configura struttura documento").count()
+        page.locator(".o_main_navbar [data-menu-xmlid='report_studio.menu_report_studio_structures']").first.click()
+        page.wait_for_selector(".o-dropdown--menu .dropdown-item")
+        count = page.locator(f".o-dropdown--menu [data-menu-xmlid='{STRUCTURE_MENUS['Configura struttura documento']}']").count()
+        layouts = page.locator(f".o-dropdown--menu [data-menu-xmlid='{STRUCTURE_MENUS['Strutture documento']}']").count()
+        items = page.locator(".o-dropdown--menu .dropdown-item").all_inner_texts()
+        page.keyboard.press("Escape")
         expect(count == 0, "menu visibile all'editor")
-        return "menu non visibile all'editor"
+        expect(layouts == 1, f"voci di Strutture: {items}")
+        return f"Strutture per l'editor: {items}"
 
     for name, fn in [("manager_configura_struttura", manager_configura_struttura),
                      ("editor_senza_configura", editor_senza_configura)]:

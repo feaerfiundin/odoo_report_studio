@@ -54,13 +54,20 @@
         sequence="40"
     />
 
-    <!-- Document layouts (Configure Document Layout). -->
+    <!-- Structures: document layouts and Configure Document Layout of Odoo. -->
+    <menuitem
+        id="menu_report_studio_structures"
+        name="Structures"
+        parent="menu_report_studio_root"
+        sequence="50"
+    />
+
     <menuitem
         id="menu_report_studio_layouts_document"
         name="Document Layouts"
-        parent="menu_report_studio_root"
+        parent="menu_report_studio_structures"
         action="action_rs_layout"
-        sequence="50"
+        sequence="10"
     />
 
     <!-- Configure Document Layout of Odoo (Settings > General Settings), also
@@ -68,9 +75,9 @@
     <menuitem
         id="menu_report_studio_configure_layout"
         name="Configure Document Layout"
-        parent="menu_report_studio_root"
+        parent="menu_report_studio_structures"
         action="action_rs_document_layout"
-        sequence="60"
+        sequence="20"
         groups="report_studio.group_rs_manager,base.group_system"
     />
 </odoo>

@@ -153,7 +153,7 @@ report shows it locked and always prints its active version. A template is
 changed only from its own page; a template used by a report cannot be
 deleted (archive it).
 
-Document layouts (menu **Document Layouts**): new structures for
+Document layouts (menu **Structures > Document Layouts**): new structures for
 **Configure Document Layout** of Odoo, valid for every printed document of
 a company. A layout has fixed zones (header and footer repeated on every
 page, before and after the document) around the document content (customer
@@ -167,7 +167,7 @@ colors, opacity, size and "behind the next content". The **Page Number**
 block prints "Page 1 / 3". While active, a layout is offered in Configure
 Document Layout (button on its page), with Odoo's own preview; a layout
 chosen by a company cannot be deactivated, archived or deleted. The menu
-**Configure Document Layout** of Report Studio opens the same wizard of the
+**Structures > Configure Document Layout** of Report Studio opens the same wizard of the
 General Settings, also for the Report Studio administrators who are not
 Odoo administrators: they can change only the fields of the wizard, for
 their own companies.
