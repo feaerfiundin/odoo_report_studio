@@ -177,7 +177,7 @@ with sync_playwright() as p:
 
     def click_new():
         page.click(".o_control_panel .o_list_button_add")
-        page.wait_for_selector(".o_form_view .o_field_widget[name=setup_model]")
+        page.wait_for_selector(".o_form_view .o_field_widget[name=setup_model_id]")
 
     def notification_text():
         page.wait_for_selector(".o_notification", timeout=15000)
@@ -311,11 +311,29 @@ with sync_playwright() as p:
     def new_blank_report():
         click_new()
         page.fill(".o_form_view .o_field_widget[name=name] input", f"Smoke {STAMP}")
-        expect(form_select("setup_model", f"({args.model})"), f"modello {args.model} non proposto")
+        # Modello: 4 suggerimenti + "Cerca ancora..." con il popup di ricerca.
+        box = page.locator(".o_form_view .o_field_widget[name=setup_model_id] input")
+        box.click()
+        items = ".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item"
+        page.wait_for_function(
+            "[...document.querySelectorAll('.o-autocomplete--dropdown-item')].some(e => /Cerca/.test(e.textContent))",
+            timeout=15000,
+        )
+        suggested = [t.strip() for t in page.locator(items).all_inner_texts()]
+        expect(len(suggested) == 5 and "Cerca" in suggested[-1], f"suggerimenti: {suggested}")
+        page.locator(items, has_text="Cerca").click()
+        dialog = page.locator(".o_dialog")
+        dialog.locator(".o_searchview_input").fill(args.model)
+        dialog.locator(".o_searchview_input").press("Enter")
+        page.wait_for_timeout(800)
+        dialog.locator(".o_data_row", has_text=args.model).first.locator("td.o_data_cell").first.click()
+        page.wait_for_selector(".o_dialog", state="detached")
+        chosen = box.input_value()
+        expect(chosen, "modello non scelto dal popup")
         open_editor()
         recs = page.locator(f"{topbar} select option").count()
         expect(recs > 0, "nessun record per l'anteprima")
-        return f"record per l'anteprima: {recs}"
+        return f"suggeriti {suggested[:4]}; dal popup: {chosen}; record per l'anteprima: {recs}"
 
     def build_blocks():
         add_block("section")

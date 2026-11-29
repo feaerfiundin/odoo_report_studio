@@ -135,8 +135,10 @@ class RsReport(models.Model):
     # ----- report page (form) -----
     # Setup of a new report: model, or starting document (Odoo document or
     # Studio report), chosen only at creation.
-    setup_model = fields.Selection(
-        selection="_selection_setup_models", string="Model", copy=False
+    setup_model_id = fields.Many2one(
+        "ir.model",
+        string="Model",
+        copy=False,
     )
     source_report_id = fields.Many2one(
         "rs.report",
@@ -188,9 +190,6 @@ class RsReport(models.Model):
         compute="_compute_version_count", string="Number of Versions"
     )
 
-    @api.model
-    def _selection_setup_models(self):
-        return [(m["model"], "%s (%s)" % (m["name"], m["model"])) for m in self.get_model_options()]
 
     @api.model
     def _selection_langs(self):
@@ -281,7 +280,7 @@ class RsReport(models.Model):
     def create(self, vals_list):
         """Create reports and their first version.
 
-        From the report page the model comes from setup_model, or from the
+        From the report page the model comes from setup_model_id, or from the
         starting document (setup_source), whose definition is copied.
         """
         reports = self.browse()
@@ -300,8 +299,8 @@ class RsReport(models.Model):
             if source:
                 model_name, mode, definition, comment = self._source_values(source)
                 vals.update(model_id=self._get_model(model_name).id, report_mode=mode)
-            elif not vals.get("model_id") and vals.get("setup_model"):
-                vals["model_id"] = self._get_model(vals["setup_model"]).id
+            elif not vals.get("model_id") and vals.get("setup_model_id"):
+                vals["model_id"] = vals["setup_model_id"]
             if not vals.get("model_id"):
                 raise UserError(self.env._("Choose the model or a starting document."))
             report = super().create([vals])
@@ -788,7 +787,7 @@ class RsReport(models.Model):
     def get_model_options(self):
         """Models available for a new report: only those the user can read."""
         options = []
-        models_ = self.env["ir.model"].sudo().search(
+        models_ = self.env["ir.model"].sudo().with_context(rs_report_models=False).search(
             [("transient", "=", False)], order="model"
         )
         for model in models_:

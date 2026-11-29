@@ -95,9 +95,12 @@
                     <group>
                         <group string="Report">
                             <field
-                                name="setup_model"
+                                name="setup_model_id"
+                                widget="rs_model_many2one"
                                 invisible="id or source_report_id or source_action_id"
                                 required="not id and not source_report_id and not source_action_id"
+                                options="{'no_create': True, 'no_open': True}"
+                                context="{'rs_report_models': True}"
                             />
                             <field
                                 name="source_report_id"

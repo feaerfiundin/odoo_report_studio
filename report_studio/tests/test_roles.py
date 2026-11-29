@@ -39,7 +39,7 @@ class TestRoles(TransactionCase):
         Report = self._rs(self.editor)
         models = {m["model"] for m in Report.get_model_options()}
         self.assertIn("sale.order", models)
-        self.assertNotIn("ir.model", models)  # not readable by the editor
+        self.assertNotIn("ir.config_parameter", models)  # not readable by the editor
         fields = {f["name"]: f for f in Report.get_model_fields("sale.order")}
         self.assertEqual(fields["order_line"]["relation"], "sale.order.line")
 
@@ -80,9 +80,9 @@ class TestRoles(TransactionCase):
 
     def test_editor_cannot_read_unreadable_model(self):
         with self.assertRaises(AccessError):
-            self._rs(self.editor).get_model_fields("ir.model")
+            self._rs(self.editor).get_model_fields("ir.config_parameter")
         with self.assertRaises(AccessError):
-            self._rs(self.editor).create_new_report("No", "ir.model")
+            self._rs(self.editor).create_new_report("No", "ir.config_parameter")
 
     def test_viewer_is_read_only(self):
         report = self.env["rs.report"].create({

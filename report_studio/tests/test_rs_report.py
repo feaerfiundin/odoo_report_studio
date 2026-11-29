@@ -570,7 +570,8 @@ class TestRsReport(TransactionCase):
     def test_report_page_create_and_history(self):
         Report = self.env["rs.report"]
         # from the model, as the report page does
-        report = Report.create({"name": "From page", "setup_model": "sale.order"})
+        sale = self.env["ir.model"]._get("sale.order")
+        report = Report.create({"name": "From page", "setup_model_id": sale.id})
         self.assertEqual(report.model_name, "sale.order")
         self.assertEqual(report.version_count, 1)
         # from a starting document
@@ -578,7 +579,13 @@ class TestRsReport(TransactionCase):
         self.assertEqual(copy.model_name, "sale.order")
         with self.assertRaises(UserError):
             Report.create({"name": "Nothing"})
-        self.assertIn("sale.order", dict(Report._selection_setup_models()))
+        # model choice: useful models first, then the rest; only usable models
+        IrModel = self.env["ir.model"].with_context(rs_report_models=True)
+        suggestions = IrModel.name_search("", limit=5)
+        self.assertEqual(suggestions[0][0], sale.id)
+        self.assertEqual(len(suggestions), 5)
+        self.assertFalse(IrModel.search([("model", "=", "rs.report.export")]))  # transient
+        self.assertEqual(IrModel.name_search("sale.order")[0][0], sale.id)
         # chatter: creation and versions are logged
         report.action_save_version(json.dumps({"children": []}), "second")
         report.activate_version_by_id(report.version_ids.filtered(lambda v: v.version_no == 1).id)

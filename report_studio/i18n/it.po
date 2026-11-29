@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 11:44+0000\n"
-"PO-Revision-Date: 2026-11-29 11:44+0000\n"
+"POT-Creation-Date: 2026-11-29 12:24+0000\n"
+"PO-Revision-Date: 2026-11-29 12:24+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -1588,7 +1588,7 @@ msgstr "Modalità"
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__model_name
-#: model:ir.model.fields,field_description:report_studio.field_rs_report__setup_model
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__setup_model_id
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_search
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
@@ -1624,6 +1624,11 @@ msgstr "Modello dei dati del blocco (es. res.partner); i percorsi dei campi sono
 #: model:ir.model.fields,help:report_studio.field_rs_report__model_id
 msgid "Model the report runs on (e.g. sale.order)."
 msgstr "Modello su cui il report viene eseguito (es. sale.order)."
+
+#. module: report_studio
+#: model:ir.model,name:report_studio.model_ir_model
+msgid "Models"
+msgstr "Modelli"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list

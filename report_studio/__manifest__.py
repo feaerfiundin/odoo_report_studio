@@ -29,6 +29,7 @@
             "report_studio/static/src/js/editor_dialogs.js",
             "report_studio/static/src/js/report_studio_app.js",
             "report_studio/static/src/js/rs_report_list.js",
+            "report_studio/static/src/js/rs_model_many2one.js",
             "report_studio/static/src/xml/report_studio_app.xml",
             "report_studio/static/src/xml/field_selector.xml",
             "report_studio/static/src/xml/editor_dialogs.xml",
