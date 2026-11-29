@@ -154,11 +154,15 @@ with sync_playwright() as p:
         box = page.locator(f".o_form_view .o_field_widget[name={field}] input")
         if not box.count():
             return None
-        box.fill(text)
-        try:
-            page.wait_for_selector(".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item a", timeout=5000)
-        except Exception:
-            return None
+        for attempt in range(2):
+            box.fill("")
+            box.fill(text)
+            try:
+                page.wait_for_selector(".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item a", timeout=10000)
+                break
+            except Exception:
+                if attempt:
+                    return None
         item = page.locator(".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item a", has_text=text).first
         if not item.count():
             return None
