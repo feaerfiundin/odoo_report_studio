@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 12:24+0000\n"
-"PO-Revision-Date: 2026-11-29 12:24+0000\n"
+"POT-Creation-Date: 2026-11-29 12:51+0000\n"
+"PO-Revision-Date: 2026-11-29 12:51+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -133,6 +133,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "A double line needs at least 3 px to show both lines."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "A reusable block cannot be printed."
 msgstr ""
 
 #. module: report_studio
@@ -329,8 +335,8 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__user_id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__user_id
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 msgid "Author"
 msgstr ""
 
@@ -343,8 +349,8 @@ msgid "Background"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__block_type
-msgid "Block Type"
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
+msgid "Block"
 msgstr ""
 
 #. module: report_studio
@@ -633,7 +639,13 @@ msgid "Create Editable Copy"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__create_uid
+#: model_terms:ir.actions.act_window,help:report_studio.action_rs_block
+msgid ""
+"Create one with New, or in the editor select a block and press \"Save as "
+"Block\"."
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__create_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__create_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__create_uid
@@ -642,11 +654,9 @@ msgid "Created by"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__create_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__create_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__create_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__create_date
-#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 msgid "Created on"
 msgstr ""
 
@@ -693,7 +703,6 @@ msgid "Default"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__definition
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__definition
 msgid "Definition"
 msgstr ""
@@ -757,7 +766,6 @@ msgid "Discard the draft?"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__display_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__display_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__display_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__display_name
@@ -1064,7 +1072,6 @@ msgid "Horizontal lines"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__id
@@ -1137,11 +1144,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "In the PDF the following content starts on a new page."
-msgstr ""
-
-#. module: report_studio
-#: model_terms:ir.actions.act_window,help:report_studio.action_rs_block
-msgid "In the editor select a block and press \"Save as Block\"."
 msgstr ""
 
 #. module: report_studio
@@ -1379,11 +1381,6 @@ msgid "JSON definition of the report blocks."
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,help:report_studio.field_rs_block__definition
-msgid "JSON of the block."
-msgstr ""
-
-#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
 msgid ""
 "JSON: definition of the active version and print settings, to import into "
@@ -1437,13 +1434,13 @@ msgid "Language settings changed from the report page"
 msgstr ""
 
 #. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Last Modified"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__write_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__write_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__write_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__write_uid
@@ -1451,7 +1448,6 @@ msgid "Last Updated by"
 msgstr ""
 
 #. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__write_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__write_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_export__write_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__write_date
@@ -1586,9 +1582,8 @@ msgstr ""
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__model_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__setup_model_id
-#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_search
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
@@ -1606,17 +1601,6 @@ msgstr ""
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Model (technical name)"
-msgstr ""
-
-#. module: report_studio
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__model_description
-msgid "Model Description"
-msgstr ""
-
-#. module: report_studio
-#: model:ir.model.fields,help:report_studio.field_rs_block__model_name
-msgid ""
-"Model of the block data (e.g. res.partner); field paths are relative to it."
 msgstr ""
 
 #. module: report_studio
@@ -1694,7 +1678,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-#: model:ir.model.fields,field_description:report_studio.field_rs_block__name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__name
 msgid "Name"
 msgstr ""
@@ -2175,6 +2158,7 @@ msgstr ""
 
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__report_id
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report__report_kind__report
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
@@ -2206,11 +2190,6 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model,name:report_studio.model_rs_report
 msgid "Report Studio - Report"
-msgstr ""
-
-#. module: report_studio
-#: model:ir.model,name:report_studio.model_rs_block
-msgid "Report Studio - Reusable Block"
 msgstr ""
 
 #. module: report_studio
@@ -2311,10 +2290,14 @@ msgid "Restored from version %s"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report__report_kind__block
+msgid "Reusable Block"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.actions.act_window,name:report_studio.action_rs_block
 #: model:ir.ui.menu,name:report_studio.menu_report_studio_blocks
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
-#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_search
 msgid "Reusable Blocks"
 msgstr ""
 
@@ -2417,6 +2400,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Saved Layouts"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_block.py:0
+msgid "Saved from the editor"
 msgstr ""
 
 #. module: report_studio
@@ -3008,6 +2997,11 @@ msgid ""
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__report_kind
+msgid "Type"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report__activity_exception_decoration
 msgid "Type of the exception activity on record."
 msgstr ""
@@ -3122,6 +3116,7 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__version_ids
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Versions"
 msgstr ""
@@ -3289,6 +3284,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "e.g. Customer data"
 msgstr ""
 

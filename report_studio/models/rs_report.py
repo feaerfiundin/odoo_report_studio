@@ -58,6 +58,17 @@ class RsReport(models.Model):
         help="The report is in use: it can be in the Print menu. Off: suspended, "
         "still listed. An archived report is never active.",
     )
+    # A reusable block is a Report Studio record like a report (page, versions,
+    # chatter, archive), without print action: its content is copied into the
+    # reports (custom content of the editor toolbox).
+    report_kind = fields.Selection(
+        [("report", "Report"), ("block", "Reusable Block")],
+        string="Type",
+        default="report",
+        required=True,
+        readonly=True,
+        index=True,
+    )
     report_mode = fields.Selection(
         [("blocks", "Blocks"), ("qweb", "Free QWeb")],
         default="blocks",
@@ -144,6 +155,7 @@ class RsReport(models.Model):
         "rs.report",
         string="Starting Report",
         copy=False,
+        domain="[('report_kind', '=', 'report')]",
         help="Optional: a Report Studio report to start from (copy of its active "
         "version). Its model is used.",
     )
@@ -390,6 +402,8 @@ class RsReport(models.Model):
     def action_add_print_menu(self):
         """Button "Add to Print Menu" (Reports page)."""
         self.check_access("write")
+        if self.filtered(lambda r: r.report_kind == "block"):
+            raise UserError(self.env._("A reusable block cannot be printed."))
         if self.filtered(lambda r: not r.active):
             raise UserError(
                 self.env._(
@@ -523,6 +537,8 @@ class RsReport(models.Model):
     def _ensure_report_action(self, report_key):
         """Create the print action on first use, then point it to the active version."""
         self.ensure_one()
+        if self.report_kind == "block":
+            return
         if self.action_id:
             self.action_id.sudo().write({"report_name": report_key})
             return
@@ -841,7 +857,7 @@ class RsReport(models.Model):
                         "group": self.env._("Odoo Documents"),
                     }
                 )
-        for report in self.search([]):
+        for report in self.search([("report_kind", "=", "report")]):
             items.append(
                 {
                     "key": "report:%s" % report.id,

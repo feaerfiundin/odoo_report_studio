@@ -841,7 +841,7 @@ export class ReportStudioApp extends Component {
 
     async loadCustomBlocks() {
         this.state.customBlocks = await this.orm
-            .call("rs.block", "get_for_model", [this.state.modelName])
+            .call("rs.report", "get_blocks_for_model", [this.state.modelName, this.state.reportId || false])
             .catch(() => []);
     }
 
@@ -1354,7 +1354,7 @@ export class ReportStudioApp extends Component {
             models,
             onSave: async ({ name, option }) => {
                 try {
-                    await this.orm.call("rs.block", "create_from_editor", [
+                    await this.orm.call("rs.report", "create_block_from_editor", [
                         name,
                         option.model,
                         withPathPrefix(block, option.prefix, true),

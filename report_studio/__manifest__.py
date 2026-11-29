@@ -3,7 +3,7 @@
 {
     "name": "Report Studio",
     "summary": "Block based visual designer for QWeb/PDF reports, with versioning",
-    "version": "18.0.0.5.0",
+    "version": "18.0.0.6.0",
     "development_status": "Alpha",
     "category": "Reporting",
     "website": "https://github.com/feaerfiundin/odoo_report_studio",
@@ -16,7 +16,6 @@
         "security/ir.model.access.csv",
         "views/res_users_views.xml",
         "views/rs_report_views.xml",
-        "views/rs_block_views.xml",
         "views/rs_report_export_views.xml",
         "views/report_studio_menus.xml",
     ],

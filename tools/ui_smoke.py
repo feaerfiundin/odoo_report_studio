@@ -771,7 +771,7 @@ with sync_playwright() as p:
         expect(page.locator(".o_rs_toolbox .o_rs_group_label", has_text="Contenuto custom").count() == 0,
                "gruppo Contenuto custom presente senza blocchi")
         # Blocco su res.partner creato dal server: si collega al documento con un campo many2one.
-        rpc("rs.block", "create_from_editor", [f"Partner {STAMP}", "res.partner", {
+        rpc("rs.report", "create_block_from_editor", [f"Partner {STAMP}", "res.partner", {
             "type": "section", "title": {"text": "Destinatario"},
             "children": [{"type": "field", "path": "name"}, {"type": "field", "path": "city"}]}])
         # Salva come blocco: la sezione con "Riga 1".
@@ -863,6 +863,60 @@ with sync_playwright() as p:
         page.wait_for_selector(row)
         page.wait_for_timeout(800)
         return f"schede {tabs}, {versions} versioni, cronologia ok, nota salvata"
+
+    def blocks_page():
+        """Blocchi riutilizzabili: scheda come i report (senza stampa), Nuovo, Editor, disattivazione."""
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Blocchi riutilizzabili").first.click()
+        page.wait_for_selector(f"{row}:has-text('Sezione {STAMP}')")
+        names = list_names()
+        expect(f"Partner {STAMP}" in names and not any(n.startswith("Smoke ") for n in names),
+               f"elenco blocchi: {names}")
+        # Scheda del blocco: niente stampa e lingua, schede tutte.
+        page.locator(f"{row} td[name=name]", has_text=f"Sezione {STAMP}").first.click()
+        page.wait_for_selector(".o_form_view .o_rs_open_editor")
+        groups = page.locator(".o_form_view .o_inner_group").all_inner_texts()
+        expect(not any("STAMPA" in g.upper() or "LINGUA" in g.upper() for g in groups), f"gruppi: {groups}")
+        expect(page.locator(".o_form_view .o_rs_add_print_menu").count() == 0, "menu Stampa su un blocco")
+        tabs = [t.strip() for t in page.locator(".o_form_view .o_notebook .nav-link").all_inner_texts()]
+        expect(tabs == ["Note", "Versioni", "JSON", "QWeb / XML"], f"schede: {tabs}")
+        # Editor del blocco: nuova versione salvata.
+        open_editor()
+        wait_canvas()
+        expect(canvas_types().count("section") >= 1, f"contenuto del blocco: {canvas_types()}")
+        back_to_form()
+        page.locator(".o_breadcrumb a", has_text="Blocchi riutilizzabili").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        # Nuovo blocco dalla lista.
+        page.click(".o_control_panel .o_list_button_add")
+        page.wait_for_selector(".o_form_view .o_field_widget[name=setup_model_id]")
+        page.fill(".o_form_view .o_field_widget[name=name] input", f"Nuovo blocco {STAMP}")
+        expect(form_many2one("setup_model_id", "Contatto"), "modello del blocco non scelto")
+        open_editor()
+        add_block("text")
+        save_dialog(new_version=True, comment="primo contenuto")
+        back_to_form()
+        versions = page.locator(".o_form_view .o_notebook .nav-link", has_text="Versioni")
+        versions.click()
+        count = page.locator(".o_form_view .o_field_widget[name=version_ids] .o_data_row").count()
+        expect(count == 2, f"versioni del nuovo blocco: {count}")
+        page.locator(".o_breadcrumb a", has_text="Blocchi riutilizzabili").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        # Disattivato: non è più proposto nell'editor dei report.
+        toggle = page.locator(row, has_text=f"Partner {STAMP}").first.locator("td[name=enabled] .o_boolean_toggle input")
+        toggle.click()
+        page.wait_for_timeout(1200)
+        page.locator(".o_main_navbar a, .o_main_navbar button", has_text="Saved Layouts").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        open_from_list(f"Smoke {STAMP}")
+        wait_canvas()
+        tools = page.locator(".o_rs_toolbox .o_rs_tool[data-type=custom]").all_inner_texts()
+        expect(any(f"Sezione {STAMP}" in t for t in tools) and not any(f"Partner {STAMP}" in t for t in tools),
+               f"blocchi proposti: {tools}")
+        go_list()
+        return f"blocchi in elenco, scheda senza stampa, nuovo blocco con {count} versioni, disattivato non proposto"
 
     def export_import():
         """Azioni > Esporta report: popup col formato (XML / JSON); il JSON si reimporta con Importa."""
@@ -1410,6 +1464,7 @@ with sync_playwright() as p:
         step(page, "torna_elenco", back_to_list)
         step(page, "ordina_per_nome", sort_by_name)   # qui l'elenco ha almeno due report
         step(page, "scheda_report", report_page)
+        step(page, "blocchi_pagina", blocks_page)
         step(page, "esporta_importa", export_import)
         step(page, "ricerca", search_by_name)
         step(page, "nuovo_da_report_studio", new_from_studio_report)
@@ -1436,10 +1491,6 @@ with sync_playwright() as p:
             if (ids.length) await call('unlink', [ids]);
             return ids.length; }""", STAMP)
         print(f"Report di prova eliminati: {removed}")
-        blocks = rpc("rs.block", "search", [[["name", "like", STAMP]]])
-        if blocks:
-            rpc("rs.block", "unlink", [blocks])
-        print(f"Blocchi di prova eliminati: {len(blocks)}")
     except Exception as exc:  # noqa
         print(f"Pulizia non riuscita: {exc}")
     if lang_state["activated"]:

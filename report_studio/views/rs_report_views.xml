@@ -61,7 +61,7 @@
                         string="Add to Print Menu"
                         icon="fa-print"
                         class="o_rs_add_print_menu"
-                        invisible="not id or in_print_menu or not active or not enabled"
+                        invisible="not id or in_print_menu or not active or not enabled or report_kind == 'block'"
                         groups="report_studio.group_rs_editor,base.group_system"
                     />
                     <button
@@ -69,7 +69,7 @@
                         type="object"
                         string="Remove from Print Menu"
                         class="o_rs_remove_print_menu"
-                        invisible="not id or not in_print_menu or not active"
+                        invisible="not id or not in_print_menu or not active or report_kind == 'block'"
                         groups="report_studio.group_rs_editor,base.group_system"
                     />
                 </header>
@@ -82,6 +82,7 @@
                     />
                     <field name="active" invisible="1" />
                     <field name="id" invisible="1" />
+                    <field name="report_kind" invisible="1" />
                     <div class="oe_title">
                         <label for="name" />
                         <h1>
@@ -89,11 +90,18 @@
                                 name="name"
                                 placeholder="e.g. Delivery note"
                                 readonly="not active"
+                                invisible="report_kind == 'block'"
+                            />
+                            <field
+                                name="name"
+                                placeholder="e.g. Customer data"
+                                readonly="not active"
+                                invisible="report_kind != 'block'"
                             />
                         </h1>
                     </div>
                     <group>
-                        <group string="Report">
+                        <group>
                             <field
                                 name="setup_model_id"
                                 widget="rs_model_many2one"
@@ -104,26 +112,34 @@
                             />
                             <field
                                 name="source_report_id"
-                                invisible="id or source_action_id"
+                                invisible="id or source_action_id or report_kind == 'block'"
                                 options="{'no_create': True, 'no_open': True}"
                             />
                             <field
                                 name="source_action_id"
-                                invisible="id or source_report_id"
+                                invisible="id or source_report_id or report_kind == 'block'"
                                 options="{'no_create': True, 'no_open': True}"
                                 groups="report_studio.group_rs_manager,base.group_system"
                             />
                             <field name="model_name" string="Model" invisible="not id" />
-                            <field name="report_mode" invisible="not id" readonly="1" />
+                            <field
+                                name="report_mode"
+                                invisible="not id or report_kind == 'block'"
+                                readonly="1"
+                            />
                             <field
                                 name="enabled"
                                 widget="boolean_toggle"
                                 readonly="not active"
                                 invisible="not id"
                             />
-                            <field name="in_print_menu" readonly="1" invisible="not id" />
+                            <field
+                                name="in_print_menu"
+                                readonly="1"
+                                invisible="not id or report_kind == 'block'"
+                            />
                         </group>
-                        <group string="Printing">
+                        <group string="Printing" invisible="report_kind == 'block'">
                             <field
                                 name="print_name"
                                 placeholder="same as the report name"
@@ -149,7 +165,7 @@
                         </group>
                         <group
                             string="Language"
-                            invisible="not id or report_mode == 'qweb'"
+                            invisible="not id or report_mode == 'qweb' or report_kind == 'block'"
                         >
                             <field name="base_lang" readonly="not active" />
                             <field name="print_lang_enabled" readonly="not active" />
@@ -346,6 +362,7 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('rs_report_view_form')})]"
         />
         <field name="search_view_id" ref="rs_report_view_search" />
+        <field name="domain">[('report_kind', '=', 'report')]</field>
         <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No report</p>
@@ -479,10 +496,64 @@
             (0, 0, {'view_mode': 'list', 'view_id': ref('rs_report_print_view_list')}),
             (0, 0, {'view_mode': 'form', 'view_id': ref('rs_report_print_view_form')})]"
         />
+        <field name="domain">[('report_kind', '=', 'report')]</field>
         <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No report</p>
             <p>Reports are created from Saved Layouts.</p>
+        </field>
+    </record>
+
+    <!-- Reusable blocks: Report Studio records of type "block". Same page as
+         the reports without the print settings; inactive or archived blocks
+         are not offered in the editor. -->
+    <record id="rs_block_view_list" model="ir.ui.view">
+        <field name="name">rs.report.block.list</field>
+        <field name="model">rs.report</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list
+                string="Reusable Blocks"
+                default_order="name"
+                decoration-muted="not enabled"
+            >
+                <field name="name" string="Block" />
+                <field name="model_name" string="Model" />
+                <field name="version_count" string="Versions" optional="show" />
+                <field name="create_uid" string="Author" optional="show" />
+                <field name="write_date" string="Last Modified" optional="show" />
+                <field name="active" column_invisible="1" />
+                <field
+                    name="enabled"
+                    widget="boolean_toggle"
+                    readonly="not active"
+                    groups="report_studio.group_rs_editor,base.group_system"
+                />
+                <field
+                    name="enabled"
+                    readonly="1"
+                    groups="!report_studio.group_rs_editor,!base.group_system"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_rs_block" model="ir.actions.act_window">
+        <field name="name">Reusable Blocks</field>
+        <field name="res_model">rs.report</field>
+        <field name="view_mode">list,form</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('rs_block_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('rs_report_view_form')})]"
+        />
+        <field name="search_view_id" ref="rs_report_view_search" />
+        <field name="domain">[('report_kind', '=', 'block')]</field>
+        <field name="context">{'default_report_kind': 'block'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No reusable block</p>
+            <p>Create one with New, or in the editor select a block and press "Save as Block".</p>
         </field>
     </record>
 </odoo>

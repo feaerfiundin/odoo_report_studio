@@ -36,6 +36,7 @@ class RsReport(models.Model):
                     "name": report.name,
                     "model": report.model_name,
                     "mode": report.report_mode,
+                    "kind": report.report_kind,
                     "definition": json.loads(report.current_version_id.definition),
                     "print": {
                         "print_name": report.print_name or False,
@@ -91,6 +92,7 @@ class RsReport(models.Model):
                 "name": name,
                 "model_id": model.id,
                 "report_mode": "qweb" if item.get("mode") == "qweb" else "blocks",
+                "report_kind": "block" if item.get("kind") == "block" else "report",
                 "print_name": settings.get("print_name") or False,
                 "print_report_name": settings.get("print_report_name") or False,
                 "attachment": settings.get("attachment") or False,
@@ -153,7 +155,8 @@ class RsReport(models.Model):
             # The page first: the main template calls it.
             for view in version.document_view_id | version.view_id:
                 root.append(self._xml_template(view.arch_db, keys[view.key], keys, module))
-            root.append(report.sudo()._xml_action(ident, module))
+            if report.report_kind == "report":
+                root.append(report.sudo()._xml_action(ident, module))
         etree.indent(root, space="    ")
         body = etree.tostring(root, encoding="unicode")
         return '<?xml version="1.0" encoding="utf-8" ?>\n' + body + "\n"

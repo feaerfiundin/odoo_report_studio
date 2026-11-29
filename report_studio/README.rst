@@ -136,6 +136,13 @@ changes) and allows messages, notes, activities, attachments and followers.
 An archived report shows the red **Archived** ribbon and cannot be changed;
 its editor opens read only.
 
+Reusable blocks (menu **Reusable Blocks**): created with **New** (name and
+model, then **Editor**) or with **Save as Block** in the editor. They have
+the same page as the reports, without the print settings: versions, notes,
+JSON, QWeb / XML, chatter, **Active** switch and archive. The editor offers
+the active blocks in the **Custom Content** group and inserts a copy of their
+active version: later changes of a block do not touch the reports.
+
 Export: select reports in Saved Layouts (or Reports) and use **Actions →
 Export Report**. The popup offers **QWeb XML**, a data file for an Odoo
 module (QWeb templates and print action, working without Report Studio

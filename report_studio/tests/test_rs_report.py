@@ -81,16 +81,16 @@ class TestRsReport(TransactionCase):
             self.report.with_user(viewer).save_draft(draft)
 
     def test_reusable_block_linked_by_many2one(self):
-        Block = self.env["rs.block"]
+        Report = self.env["rs.report"]
         section = {"type": "section", "title": {"text": "Customer"}, "children": [
             {"type": "field", "path": "name"}, {"type": "field", "path": "street"}]}
-        block_id = Block.create_from_editor("Customer data", "res.partner", section)
+        block_id = Report.create_block_from_editor("Customer data", "res.partner", section)
         with self.assertRaises(UserError):
-            Block.create_from_editor("Bad", "res.partner",
-                                     {"type": "field", "path": "missing_field"})
+            Report.create_block_from_editor("Bad", "res.partner",
+                                            {"type": "field", "path": "missing_field"})
         with self.assertRaises(UserError):
-            Block.create_from_editor(" ", "res.partner", section)
-        usable = {b["id"]: b for b in Block.get_for_model("sale.order")}
+            Report.create_block_from_editor(" ", "res.partner", section)
+        usable = {b["id"]: b for b in Report.get_blocks_for_model("sale.order")}
         self.assertIn(block_id, usable)
         links = [link["name"] for link in usable[block_id]["links"]]
         self.assertIn("partner_id", links)
@@ -98,9 +98,52 @@ class TestRsReport(TransactionCase):
         self.assertFalse(usable[block_id]["same_model"])
         self.assertEqual(usable[block_id]["definition"], section)
         # a model without links to res.partner does not get it
-        self.assertNotIn(block_id, [b["id"] for b in Block.get_for_model("uom.uom")])
-        same = {b["id"]: b for b in Block.get_for_model("res.partner")}
+        self.assertNotIn(block_id, [b["id"] for b in Report.get_blocks_for_model("uom.uom")])
+        same = {b["id"]: b for b in Report.get_blocks_for_model("res.partner")}
         self.assertTrue(same[block_id]["same_model"])
+        # not offered to itself
+        self.assertNotIn(block_id, [b["id"] for b in Report.get_blocks_for_model("res.partner", block_id)])
+
+    def test_reusable_block_lifecycle(self):
+        Report = self.env["rs.report"]
+        block = Report.browse(Report.create_block_from_editor(
+            "Footer", "sale.order", {"type": "text", "content": "Thanks"}))
+        self.assertEqual(block.report_kind, "block")
+        self.assertFalse(block.action_id)                     # never printed
+        with self.assertRaises(UserError):
+            block.action_add_print_menu()
+        self.assertNotIn(block, Report.search([("report_kind", "=", "report")]))
+        self.assertNotIn("report:%s" % block.id, [i["key"] for i in Report.get_source_catalog()])
+        # versions as the reports; the active one is inserted
+        block.action_save_version(json.dumps({"children": [
+            {"type": "text", "content": "Thank you"}, {"type": "separator"}]}), "two blocks")
+        self.assertEqual(block.version_count, 2)
+        self.assertFalse(block.action_id)
+        offered = {b["id"]: b for b in Report.get_blocks_for_model("sale.order")}
+        self.assertEqual(offered[block.id]["definition"]["type"], "section")
+        self.assertEqual(len(offered[block.id]["definition"]["children"]), 2)
+        block.activate_version_by_id(block.version_ids.filtered(lambda v: v.version_no == 1).id)
+        offered = {b["id"]: b for b in Report.get_blocks_for_model("sale.order")}
+        self.assertEqual(offered[block.id]["definition"]["content"], "Thanks")
+        # inactive or archived: not offered
+        block.enabled = False
+        self.assertNotIn(block.id, [b["id"] for b in Report.get_blocks_for_model("sale.order")])
+        block.enabled = True
+        block.action_archive()
+        self.assertFalse(block.enabled)
+        self.assertNotIn(block.id, [b["id"] for b in Report.get_blocks_for_model("sale.order")])
+        with self.assertRaises(UserError):
+            block.name = "Changed"
+        # new block from the blocks page (default_report_kind from the action)
+        page_block = Report.with_context(default_report_kind="block").create(
+            {"name": "From page", "setup_model_id": self.env["ir.model"]._get("res.partner").id})
+        self.assertEqual(page_block.report_kind, "block")
+        self.assertFalse(page_block.action_id)
+        # JSON export / import keeps the type
+        data = page_block._export_json_data()
+        self.assertEqual(data["reports"][0]["kind"], "block")
+        imported = Report.browse(Report.import_reports(json.dumps(data)))
+        self.assertEqual(imported.report_kind, "block")
 
     def test_invalid_field_is_rejected(self):
         bad = {"type": "page", "children": [{"type": "field", "path": "missing_field"}]}
