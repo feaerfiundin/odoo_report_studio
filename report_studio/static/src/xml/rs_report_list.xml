@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 feaerfiundin
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+
+    <!-- Saved Layouts list: "Import" next to "New" (JSON exported by Report Studio). -->
+    <t t-name="report_studio.RsReportListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//button[hasclass('o_list_button_add')]" position="after">
+            <button type="button" class="btn btn-secondary o_rs_list_import" t-if="activeActions.create"
+                    title="Import reports from a Report Studio JSON file" t-on-click="onClickImport">
+                Import
+            </button>
+            <input type="file" class="d-none o_rs_import_input" accept=".json,application/json"
+                   t-ref="importInput" t-on-change="onImportFile"/>
+        </xpath>
+    </t>
+
+</templates>

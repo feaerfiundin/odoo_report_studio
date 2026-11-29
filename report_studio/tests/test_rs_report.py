@@ -1,6 +1,8 @@
 # Copyright 2026 feaerfiundin
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+import base64
 import json
+import tempfile
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
@@ -499,6 +501,71 @@ class TestRsReport(TransactionCase):
         self.assertIn(order.name, html)
         self.assertIn('data-rs-type="cell"', html)
         self.assertIn("height: 15mm", html)
+
+    def _export(self, reports, fmt, module="custom_reports"):
+        wizard = self.env["rs.report.export"].with_context(
+            active_model="rs.report", active_ids=reports.ids).create(
+            {"export_format": fmt, "module_name": module})
+        self.assertEqual(wizard.report_ids, reports)
+        action = wizard.action_export()
+        self.assertIn("/web/content/", action["url"])
+        return base64.b64decode(wizard.data).decode(), wizard.filename
+
+    def test_export_json_and_import(self):
+        definition = {"children": [{"type": "text", "content": "Exported"},
+                                   {"type": "field", "path": "name"}]}
+        self.report._create_version(json.dumps(definition))
+        self.report.write({"print_name": "Print me", "paperformat_id": self.env.ref("base.paperformat_euro").id})
+        content, filename = self._export(self.report, "json")
+        self.assertEqual(filename, "test_report.report_studio.json")
+        data = json.loads(content)
+        self.assertEqual(data["format"], "report_studio")
+        self.assertEqual(data["reports"][0]["definition"], definition)
+        self.assertEqual(data["reports"][0]["print"]["paperformat"], "base.paperformat_euro")
+        ids = self.env["rs.report"].import_reports(content)
+        imported = self.env["rs.report"].browse(ids)
+        self.assertEqual(imported.name, "Test report (imported)")       # name already used
+        self.assertEqual(json.loads(imported.current_version_id.definition), definition)
+        self.assertEqual(imported.version_count, 1)
+        self.assertEqual(imported.print_name, "Print me")
+        self.assertEqual(imported.paperformat_id, self.env.ref("base.paperformat_euro"))
+        self.assertFalse(imported.in_print_menu)
+        for bad in ("not json", json.dumps({"format": "other"}), json.dumps({"format": "report_studio", "reports": []})):
+            with self.assertRaises(UserError):
+                self.env["rs.report"].import_reports(bad)
+
+    def test_export_xml_loads_as_module_data(self):
+        from odoo.tools import convert
+        self.env["res.lang"]._activate_lang("it_IT")
+        order = self._sale_order()
+        order.partner_id.lang = "it_IT"
+        definition = {"print_lang": {"enabled": True}, "children": [
+            {"type": "text", "content": "Hello", "translations": {"it_IT": "Ciao"}},
+            {"type": "field", "path": "name"}]}
+        self.report._create_version(json.dumps(definition))
+        self.report.write({"print_report_name": "'Order - %s' % object.name"})
+        self.report.action_add_print_menu()
+        other = self.env["rs.report"].create({"name": "Test report", "model_id": self.model.id})
+        content, filename = self._export(self.report | other, "xml", module="rs_export_test")
+        self.assertEqual(filename, "reports.xml")
+        self.assertIn('<template id="report_test_report_document">', content)
+        self.assertIn('t-call="rs_export_test.report_test_report_document"', content)
+        self.assertIn('<template id="report_test_report_2">', content)          # unique ids
+        self.assertIn('<field name="binding_model_id" ref="sale.model_sale_order"/>', content)
+        self.assertIn("\n    <template", content)                                 # indented
+        with self.assertRaises(UserError):
+            self._export(self.report, "xml", module="Bad Module")
+        # the file loads as data of a module and the report prints
+        with tempfile.NamedTemporaryFile(suffix=".xml") as xml_file:
+            xml_file.write(content.encode())
+            xml_file.seek(0)
+            convert.convert_xml_import(self.env, "rs_export_test", xml_file, mode="init")
+        action = self.env.ref("rs_export_test.action_report_test_report")
+        self.assertEqual(action.report_name, "rs_export_test.report_test_report")
+        self.assertEqual(action.binding_model_id, self.model)
+        html, _fmt = self.env["ir.actions.report"]._render_qweb_html(action.report_name, [order.id])
+        self.assertIn(b"Ciao", html)                  # customer language, as in Report Studio
+        self.assertIn(order.name.encode(), html)
 
     def _sale_order(self):
         partner = self.env["res.partner"].create({"name": "Preview customer"})

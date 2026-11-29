@@ -769,6 +769,51 @@ with sync_playwright() as p:
         expect(f"Copia {STAMP}" in names and f"Smoke {STAMP}" in names, f"elenco: {names}")
         return f"report in elenco: {len(names)}"
 
+    def export_import():
+        """Azioni > Esporta report: popup col formato (XML / JSON); il JSON si reimporta con Importa."""
+        import os
+        import tempfile
+        def export(fmt):
+            # Dopo un download Odoo ricarica l'elenco: si riseleziona la riga ogni volta.
+            select_row(f"Smoke {STAMP}")
+            page.locator(".o_control_panel .o_cp_action_menus button").first.click()
+            page.locator(".o-dropdown--menu .o-dropdown-item, .o-dropdown--menu .dropdown-item",
+                         has_text="Esporta report").first.click()
+            page.wait_for_selector(".modal .o_rs_export_confirm")
+            page.locator(f".modal .o_field_widget[name=export_format] input[data-value={fmt}]").check()
+            with page.expect_download(timeout=30000) as info:
+                page.click(".modal .o_rs_export_confirm")
+            download = info.value
+            path = download.path()
+            with open(path, encoding="utf-8") as fh:
+                content = fh.read()
+            if page.locator(".modal").count():
+                page.keyboard.press("Escape")
+            return download.suggested_filename, content
+
+        xml_name, xml = export("xml")
+        expect(xml_name.endswith(".xml") and "<odoo>" in xml and "<template id=\"report_smoke_" in xml
+               and 'model="ir.actions.report"' in xml and "custom_reports.report_smoke_" in xml,
+               f"XML esportato ({xml_name}): {xml[:200]!r}")
+        json_name, content = export("json")
+        data = json.loads(content)
+        expect(json_name.endswith(".report_studio.json") and data["format"] == "report_studio"
+               and data["reports"][0]["name"] == f"Smoke {STAMP}", f"JSON esportato: {json_name}")
+        box = page.locator(row, has_text=f"Smoke {STAMP}").first.locator(".o_list_record_selector input")
+        if box.is_checked():
+            box.uncheck()
+        # Importa: si crea un nuovo report col nome "(importato)".
+        path = os.path.join(tempfile.mkdtemp(), json_name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        page.set_input_files(".o_rs_import_input", path)
+        text = notification_text()
+        expect("Report importati: 1" in text, text)
+        page.wait_for_timeout(800)
+        imported = f"Smoke {STAMP} (importato)"
+        expect(imported in list_names(), f"report importato non in elenco: {list_names()[:5]}")
+        return f"{xml_name} ({len(xml)} caratteri), {json_name}; importato {imported!r}"
+
     def new_from_studio_report():
         click_new()
         page.fill(f"{app} input[placeholder='Nome del report']", f"Da studio {STAMP}")
@@ -814,10 +859,21 @@ with sync_playwright() as p:
     def toggle_cell(name):
         return page.locator(row, has_text=name).first.locator("td[name=enabled] input")
 
+    def select_row(name):
+        """Seleziona la riga; riprova se un ricaricamento dell'elenco l'ha deselezionata."""
+        for _attempt in range(3):
+            page.wait_for_timeout(500)
+            page.locator(row, has_text=name).first.locator(".o_list_record_selector input").check()
+            try:
+                page.wait_for_selector(".o_control_panel .o_cp_action_menus button:has-text('Azioni')", timeout=3000)
+                return
+            except Exception:
+                continue
+        raise AssertionError(f"riga {name!r} non selezionabile")
+
     def list_action(name, label):
         """Seleziona la riga e usa il menu Azioni dell'elenco (Archivia / Annulla archiviazione)."""
-        page.locator(row, has_text=name).first.locator(".o_list_record_selector input").check()
-        page.wait_for_timeout(300)
+        select_row(name)
         page.locator(".o_control_panel .o_cp_action_menus button").first.click()
         page.locator(".o-dropdown--menu .o-dropdown-item, .o-dropdown--menu .dropdown-item", has_text=label).first.click()
         page.wait_for_timeout(400)
@@ -1255,6 +1311,7 @@ with sync_playwright() as p:
         step(page, "copia_versione", copy_version)
         step(page, "torna_elenco", back_to_list)
         step(page, "ordina_per_nome", sort_by_name)   # qui l'elenco ha almeno due report
+        step(page, "esporta_importa", export_import)
         step(page, "ricerca", search_by_name)
         step(page, "nuovo_da_report_studio", new_from_studio_report)
         archived["name"] = f"Da Odoo {STAMP}"

@@ -5,4 +5,5 @@ from . import ir_actions_report
 from . import rs_report
 from . import rs_report_version
 from . import rs_block
+from . import rs_report_export
 from . import res_users

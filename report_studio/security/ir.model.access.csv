@@ -8,3 +8,5 @@ access_rs_report_version_editor,rs.report.version editor,model_rs_report_version
 access_rs_block_system,rs.block system,model_rs_block,base.group_system,1,1,1,1
 access_rs_block_viewer,rs.block viewer,model_rs_block,group_rs_viewer,1,0,0,0
 access_rs_block_editor,rs.block editor,model_rs_block,group_rs_editor,1,1,1,1
+access_rs_report_export_system,rs.report.export system,model_rs_report_export,base.group_system,1,1,1,1
+access_rs_report_export_viewer,rs.report.export viewer,model_rs_report_export,group_rs_viewer,1,1,1,1

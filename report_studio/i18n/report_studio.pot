@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 09:16+0000\n"
-"PO-Revision-Date: 2026-11-29 09:16+0000\n"
+"POT-Creation-Date: 2026-11-29 10:21+0000\n"
+"PO-Revision-Date: 2026-11-29 10:21+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -35,6 +35,12 @@ msgstr ""
 #: code:addons/report_studio/models/rs_report.py:0
 #: code:addons/report_studio/static/src/js/editor_dialogs.js:0
 msgid "%s (copy)"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "%s (imported)"
 msgstr ""
 
 #. module: report_studio
@@ -575,6 +581,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__create_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__create_uid
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__create_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__create_uid
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Created by"
@@ -583,6 +590,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__create_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__create_date
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__create_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__create_date
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_list
 msgid "Created on"
@@ -598,6 +606,11 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Dashed"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__data
+msgid "Data"
 msgstr ""
 
 #. module: report_studio
@@ -660,6 +673,7 @@ msgstr ""
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
 msgid "Discard"
 msgstr ""
 
@@ -684,6 +698,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__display_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__display_name
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__display_name
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__display_name
 msgid "Display Name"
 msgstr ""
@@ -805,6 +820,17 @@ msgid "Every column must be an object"
 msgstr ""
 
 #. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
+msgid "Export"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.actions.act_window,name:report_studio.action_rs_report_export
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
+msgid "Export Report"
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
@@ -839,6 +865,11 @@ msgid "Fields of the document (%s)"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__filename
+msgid "Filename"
+msgstr ""
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Fixed width (mm)"
@@ -860,6 +891,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "For a copy the model is the one of the starting document."
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__export_format
+msgid "Format"
 msgstr ""
 
 #. module: report_studio
@@ -940,6 +976,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__id
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__id
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__id
 msgid "ID"
 msgstr ""
@@ -948,6 +985,36 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "If %(path)s %(op)s %(value)s"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/rs_report_list.xml:0
+msgid "Import"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/rs_report_list.js:0
+msgid "Import failed"
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/rs_report_list.xml:0
+msgid "Import reports from a Report Studio JSON file"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Imported from a file"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Imported report"
 msgstr ""
 
 #. module: report_studio
@@ -1095,6 +1162,14 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid ""
+"Invalid module name: lowercase letters, digits and underscores, starting "
+"with a letter."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/controllers/preview.py:0
 msgid "Invalid parameters"
 msgstr ""
@@ -1103,6 +1178,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Invalid report definition: %s"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Invalid report in the file."
 msgstr ""
 
 #. module: report_studio
@@ -1167,6 +1248,11 @@ msgid "Italic text"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report_export__export_format__json
+msgid "JSON (to import into Report Studio)"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report_version__definition
 msgid "JSON definition of the report blocks."
 msgstr ""
@@ -1174,6 +1260,13 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_block__definition
 msgid "JSON of the block."
+msgstr ""
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
+msgid ""
+"JSON: definition of the active version and print settings, to import into "
+"Report Studio (Saved Layouts, Import button) in this or another database."
 msgstr ""
 
 #. module: report_studio
@@ -1215,6 +1308,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__write_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__write_uid
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__write_uid
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__write_uid
 msgid "Last Updated by"
 msgstr ""
@@ -1222,6 +1316,7 @@ msgstr ""
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__write_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__write_date
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__write_date
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__write_date
 msgid "Last Updated on"
 msgstr ""
@@ -1383,6 +1478,11 @@ msgstr ""
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Modified by Me"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__module_name
+msgid "Module Technical Name"
 msgstr ""
 
 #. module: report_studio
@@ -1737,6 +1837,11 @@ msgid "QWeb View"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model.fields.selection,name:report_studio.selection__rs_report_export__export_format__xml
+msgid "QWeb XML (data file of an Odoo module)"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report_version__arch
 msgid "QWeb template generated from the definition."
 msgstr ""
@@ -1850,6 +1955,11 @@ msgid "Report Studio"
 msgstr ""
 
 #. module: report_studio
+#: model:ir.model,name:report_studio.model_rs_report_export
+msgid "Report Studio - Export"
+msgstr ""
+
+#. module: report_studio
 #: model:ir.model,name:report_studio.model_rs_report
 msgid "Report Studio - Report"
 msgstr ""
@@ -1915,6 +2025,7 @@ msgstr ""
 
 #. module: report_studio
 #: model:ir.actions.act_window,name:report_studio.action_rs_report_print
+#: model:ir.model.fields,field_description:report_studio.field_rs_report_export__report_ids
 #: model:ir.ui.menu,name:report_studio.menu_report_studio_print
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
 msgid "Reports"
@@ -1923,6 +2034,12 @@ msgstr ""
 #. module: report_studio
 #: model_terms:ir.actions.act_window,help:report_studio.action_rs_report_print
 msgid "Reports are created from Saved Layouts."
+msgstr ""
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/rs_report_list.js:0
+msgid "Reports imported: %s"
 msgstr ""
 
 #. module: report_studio
@@ -2101,6 +2218,12 @@ msgid "Select a block in the page to edit its properties."
 msgstr ""
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "Select at least one report."
+msgstr ""
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Select the container"
@@ -2247,6 +2370,13 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Technical Name"
+msgstr ""
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report_export__module_name
+msgid ""
+"Technical name of the module that will contain the XML file: the references "
+"between templates use it."
 msgstr ""
 
 #. module: report_studio
@@ -2403,6 +2533,24 @@ msgstr ""
 
 #. module: report_studio
 #. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "The file comes from a newer Report Studio: update the module."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "The file contains no report."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "The file is not valid JSON: %s"
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "The font must be an object"
 msgstr ""
@@ -2519,6 +2667,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/report_studio/models/rs_block.py:0
 msgid "This block cannot be saved as a reusable block."
+msgstr ""
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report_export.py:0
+msgid "This is not a Report Studio export file."
 msgstr ""
 
 #. module: report_studio
@@ -2750,6 +2904,15 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Work saved without a new version: printing uses the active version"
+msgstr ""
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_export_view_form
+msgid ""
+"XML: QWeb templates and print action of each report (active version), to put"
+" in the report/ folder of an Odoo module and list in its manifest. It works "
+"without Report Studio, except for the sections repeated on every page and "
+"the \"Do not split across pages\" style."
 msgstr ""
 
 #. module: report_studio

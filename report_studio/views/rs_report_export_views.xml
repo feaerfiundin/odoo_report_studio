@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 feaerfiundin
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="rs_report_export_view_form" model="ir.ui.view">
+        <field name="name">rs.report.export.form</field>
+        <field name="model">rs.report.export</field>
+        <field name="arch" type="xml">
+            <form string="Export Report">
+                <group>
+                    <field
+                        name="report_ids"
+                        widget="many2many_tags"
+                        readonly="1"
+                        options="{'no_open': True}"
+                    />
+                    <field name="export_format" widget="radio" />
+                    <field
+                        name="module_name"
+                        invisible="export_format != 'xml'"
+                        required="export_format == 'xml'"
+                    />
+                </group>
+                <div class="text-muted small" invisible="export_format != 'xml'">
+                    XML: QWeb templates and print action of each report (active version), to put in the report/ folder of an Odoo module and list in its manifest. It works without Report Studio, except for the sections repeated on every page and the "Do not split across pages" style.
+                </div>
+                <div class="text-muted small" invisible="export_format != 'json'">
+                    JSON: definition of the active version and print settings, to import into Report Studio (Saved Layouts, Import button) in this or another database.
+                </div>
+                <footer>
+                    <button
+                        name="action_export"
+                        type="object"
+                        string="Export"
+                        class="btn-primary o_rs_export_confirm"
+                    />
+                    <button string="Discard" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_rs_report_export" model="ir.actions.act_window">
+        <field name="name">Export Report</field>
+        <field name="res_model">rs.report.export</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_rs_report" />
+        <field name="binding_view_types">list,form</field>
+    </record>
+</odoo>

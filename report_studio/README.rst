@@ -125,6 +125,14 @@ Unarchive them from the **Actions** menu of the list: an archived report is
 inactive, hidden, shown only with the **Archived** filter, and cannot be
 activated until it is unarchived.
 
+Export: select reports in Saved Layouts (or Reports) and use **Actions →
+Export Report**. The popup offers **QWeb XML**, a data file for an Odoo
+module (QWeb templates and print action, working without Report Studio
+except for sections repeated on every page and the "Do not split across
+pages" style), or **JSON**, to import into Report Studio in this or another
+database with the **Import** button next to **New**. Imported reports start
+at version 1, out of the Print menu.
+
 To print from the business documents (e.g. from the customer invoice), open
 **Report Studio → Reports**, open the report and press **Add to Print
 Menu**. The report is then listed in the Print menu of its model. Paper

@@ -17,6 +17,7 @@
         "views/res_users_views.xml",
         "views/rs_report_views.xml",
         "views/rs_block_views.xml",
+        "views/rs_report_export_views.xml",
         "views/report_studio_menus.xml",
     ],
     "assets": {
@@ -31,6 +32,7 @@
             "report_studio/static/src/xml/report_studio_app.xml",
             "report_studio/static/src/xml/field_selector.xml",
             "report_studio/static/src/xml/editor_dialogs.xml",
+            "report_studio/static/src/xml/rs_report_list.xml",
             "report_studio/static/src/scss/editor.scss",
         ],
         "web.report_assets_common": [
