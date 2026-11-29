@@ -199,10 +199,24 @@ with sync_playwright() as p:
         page.wait_for_selector(".o_rs_canvas_loading", state="detached", timeout=30000)
         page.wait_for_timeout(300)
 
+    def count_in_canvas(btype):
+        try:
+            return canvas.locator(f"[data-rs-type={btype}]").count()
+        except Exception:
+            return 0
+
     def add_block(btype):
+        before = count_in_canvas(btype)
         page.click(f".o_rs_toolbox button[data-type={btype}]")
         # Il nuovo blocco è selezionato: pannello Proprietà del tipo giusto.
         page.wait_for_selector(f".o_rs_props_title:text-is('{block_labels[btype]}')")
+        # Il titolo del pannello può essere già quello giusto (blocco dello stesso
+        # tipo selezionato prima): si aspetta che il nuovo blocco sia nella pagina.
+        for _attempt in range(40):
+            if count_in_canvas(btype) > before:
+                break
+            page.wait_for_timeout(250)
+        page.wait_for_timeout(200)
 
     def set_field(locator, value):
         """Scelta del campo (autocompletamento in stile Odoo): scrive e conferma con Tab."""
@@ -499,14 +513,24 @@ with sync_playwright() as p:
         page.wait_for_timeout(600)
         expect(heads() == before, f"ripristino dell'ordine: {heads()}")
         # Tabella nuova senza sorgente: la colonna chiede prima la sorgente.
-        add_block("table")
-        hint = page.locator(".o_rs_props .o_rs_source_first").count()
-        placeholder = page.locator(".o_rs_props .o_rs_path_column input").first.get_attribute("placeholder")
-        expect(hint == 1 and "sorgente" in (placeholder or ""), f"avviso: {hint}, segnaposto {placeholder!r}")
-        set_field(".o_rs_props .o_rs_path_source", "order_line")
-        page.wait_for_selector(".o_rs_props .o_rs_source_first", state="detached")
-        placeholder2 = page.locator(".o_rs_props .o_rs_path_column input").first.get_attribute("placeholder")
-        delete_selected()
+        tables = count_in_canvas("table")
+        try:
+            add_block("table")
+            page.wait_for_selector(".o_rs_props .o_rs_source_first", timeout=10000)
+            hint = page.locator(".o_rs_props .o_rs_source_first").count()
+            placeholder = page.locator(".o_rs_props .o_rs_path_column input").first.get_attribute("placeholder")
+            expect(hint == 1 and "sorgente" in (placeholder or ""), f"avviso: {hint}, segnaposto {placeholder!r}")
+            set_field(".o_rs_props .o_rs_path_source", "order_line")
+            page.wait_for_selector(".o_rs_props .o_rs_source_first", state="detached")
+            placeholder2 = page.locator(".o_rs_props .o_rs_path_column input").first.get_attribute("placeholder")
+        finally:
+            # La tabella di prova non deve restare nella pagina dei passi successivi.
+            wait_canvas()
+            if count_in_canvas("table") > tables:
+                canvas.locator("[data-rs-type=table]").last.click()
+                page.wait_for_timeout(300)
+                delete_selected()
+                wait_canvas()
         return f"{before} -> {after} -> ripristinato; segnaposto {placeholder!r} -> {placeholder2!r}"
 
     def layout_blocks():
