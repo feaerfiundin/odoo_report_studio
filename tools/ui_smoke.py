@@ -119,22 +119,65 @@ with sync_playwright() as p:
             action()
         page.wait_for_timeout(300)
 
-    def go_list():
-        """Torna a Saved Layouts dall'editor o dal form Nuovo, confermando l'eventuale dialog."""
-        page.locator(f"{app} button:has-text('Saved Layouts')").first.click()
+    def back_to_form():
+        """Dall'editor torna alla scheda del report (pulsante Indietro), confermando l'eventuale dialog."""
+        page.locator(f"{topbar} .o_rs_back").click()
         page.wait_for_timeout(500)
         modal = page.locator(".o_dialog")
         if modal.count():
             modal.locator("button.btn-primary").click()
+        page.wait_for_selector(".o_form_view", timeout=20000)
+        page.wait_for_timeout(500)
+
+    def go_list():
+        """Torna a Saved Layouts dall'editor o dalla scheda del report."""
+        if page.locator(topbar).count():
+            back_to_form()
+        if page.locator(".o_form_view").count():
+            page.locator(".o_breadcrumb a", has_text="Saved Layouts").first.click()
         page.wait_for_selector(row)
         page.wait_for_timeout(1000)
+
+    def form_select(field, text, value_prefix=""):
+        """Sceglie in un campo selezione della scheda l'opzione che contiene text."""
+        select = page.locator(f".o_form_view .o_field_widget[name={field}] select")
+        options = select.locator(f"option[value*='{value_prefix}']" if value_prefix else "option", has_text=text)
+        if not options.count():
+            return None
+        option = options.first
+        select.select_option(option.get_attribute("value"))
+        page.wait_for_timeout(300)
+        return option.inner_text()
+
+    def form_many2one(field, text):
+        """Campo many2one della scheda: scrive e sceglie il primo suggerimento."""
+        box = page.locator(f".o_form_view .o_field_widget[name={field}] input")
+        if not box.count():
+            return None
+        box.fill(text)
+        try:
+            page.wait_for_selector(".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item a", timeout=5000)
+        except Exception:
+            return None
+        item = page.locator(".o-autocomplete--dropdown-menu .o-autocomplete--dropdown-item a", has_text=text).first
+        if not item.count():
+            return None
+        label = item.inner_text()
+        item.click()
+        page.wait_for_timeout(300)
+        return label
+
+    def open_editor():
+        """Pulsante Editor della scheda (salva prima la scheda nuova)."""
+        page.click(".o_form_view .o_rs_open_editor")
+        page.wait_for_selector(topbar, timeout=20000)
 
     def list_names():
         return [t.strip() for t in page.locator(f"{row} td[name=name]").all_inner_texts()]
 
     def click_new():
         page.click(".o_control_panel .o_list_button_add")
-        page.wait_for_selector("text=Open Visual Editor")
+        page.wait_for_selector(".o_form_view .o_field_widget[name=setup_model]")
 
     def notification_text():
         page.wait_for_selector(".o_notification", timeout=15000)
@@ -267,10 +310,9 @@ with sync_playwright() as p:
 
     def new_blank_report():
         click_new()
-        page.fill(f"{app} input[placeholder='Nome del report']", f"Smoke {STAMP}")
-        page.select_option(f"{app} select.form-select >> nth=0", args.model)
-        page.click("button:has-text('Open Visual Editor')")
-        page.wait_for_selector(topbar, timeout=20000)
+        page.fill(".o_form_view .o_field_widget[name=name] input", f"Smoke {STAMP}")
+        expect(form_select("setup_model", f"({args.model})"), f"modello {args.model} non proposto")
+        open_editor()
         recs = page.locator(f"{topbar} select option").count()
         expect(recs > 0, "nessun record per l'anteprima")
         return f"record per l'anteprima: {recs}"
@@ -573,11 +615,9 @@ with sync_playwright() as p:
         page.wait_for_selector(f"{topbar} .o_rs_draft_badge")
         spacers = lambda: canvas.locator("[data-rs-type=spacer]").count()
         with_draft = canvas_types().count("spacer")
-        # Si torna all'elenco e si riapre il report, come farebbe l'utente.
-        page.locator(f"{app} button:has-text('Saved Layouts')").first.click()
-        page.wait_for_selector(row)
-        page.wait_for_timeout(800)
-        page.locator(row, has_text=f"Smoke {STAMP}").first.locator("td[name=name]").click()
+        # Si torna alla scheda del report e si riapre l'editor, come farebbe l'utente.
+        back_to_form()
+        open_editor()
         page.wait_for_selector(".o_rs_canvas_frame", timeout=30000)
         wait_canvas()
         expect(page.locator(f"{topbar} .o_rs_draft_badge").count() == 1, "bozza non segnalata alla riapertura")
@@ -769,6 +809,43 @@ with sync_playwright() as p:
         expect(f"Copia {STAMP}" in names and f"Smoke {STAMP}" in names, f"elenco: {names}")
         return f"report in elenco: {len(names)}"
 
+    def report_page():
+        """Scheda del report: pulsante Editor, schede Note/Versioni/JSON/QWeb, cronologia."""
+        page.locator(f"{row} td[name=name]", has_text=f"Smoke {STAMP}").first.click()
+        page.wait_for_selector(".o_form_view .o_rs_open_editor")
+        tabs = [t.strip() for t in page.locator(".o_form_view .o_notebook .nav-link").all_inner_texts()]
+        expect(tabs == ["Note", "Versioni", "JSON", "QWeb / XML"], f"schede: {tabs}")
+        expect(page.locator(".o_form_view .ribbon").count() == 0, "nastro Archiviato su un report attivo")
+        # Cronologia: creazione e versioni.
+        page.wait_for_selector(".o-mail-Chatter .o-mail-Message")
+        chatter = " ".join(page.locator(".o-mail-Chatter .o-mail-Message").all_inner_texts())
+        expect("Nuova versione" in chatter, f"cronologia: {chatter[:300]!r}")
+        # Nota sul documento, salvata.
+        page.locator(".o_form_view .o_notebook .nav-link", has_text="Note").click()
+        page.locator(".o_form_view .o_field_widget[name=note] .odoo-editor-editable").click()
+        page.keyboard.type("Nota di prova")
+        page.click(".o_form_button_save")
+        page.wait_for_timeout(800)
+        # Versioni: elenco nella scheda.
+        page.locator(".o_form_view .o_notebook .nav-link", has_text="Versioni").click()
+        versions = page.locator(".o_form_view .o_field_widget[name=version_ids] .o_data_row").count()
+        expect(versions >= 3, f"versioni nella scheda: {versions}")
+        # JSON e QWeb / XML formattati.
+        page.locator(".o_form_view .o_notebook .nav-link", has_text="JSON").click()
+        page.wait_for_selector(".o_form_view .o_field_widget[name=definition_json] .ace_content")
+        json_text = page.locator(".o_form_view .o_field_widget[name=definition_json] .ace_content").inner_text()
+        page.locator(".o_form_view .o_notebook .nav-link", has_text="QWeb").click()
+        page.wait_for_selector(".o_form_view .o_field_widget[name=qweb_xml] .ace_content")
+        xml_text = page.locator(".o_form_view .o_field_widget[name=qweb_xml] .ace_content").inner_text()
+        expect('"children"' in json_text and "t-name" in xml_text, f"JSON/QWeb: {json_text[:80]!r} {xml_text[:80]!r}")
+        # Editor dalla scheda e ritorno.
+        open_editor()
+        back_to_form()
+        page.locator(".o_breadcrumb a", has_text="Saved Layouts").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        return f"schede {tabs}, {versions} versioni, cronologia ok, nota salvata"
+
     def export_import():
         """Azioni > Esporta report: popup col formato (XML / JSON); il JSON si reimporta con Importa."""
         import os
@@ -816,12 +893,9 @@ with sync_playwright() as p:
 
     def new_from_studio_report():
         click_new()
-        page.fill(f"{app} input[placeholder='Nome del report']", f"Da studio {STAMP}")
-        source = page.locator(f"{app} select.form-select >> nth=1")
-        value = source.locator("optgroup[label='Report Studio'] option", has_text=f"Smoke {STAMP}").first.get_attribute("value")
-        source.select_option(value)
-        page.click("button:has-text('Open Visual Editor')")
-        page.locator(".o_dialog button.btn-primary").click()
+        page.fill(".o_form_view .o_field_widget[name=name] input", f"Da studio {STAMP}")
+        expect(form_many2one("source_report_id", f"Smoke {STAMP}"), "report Studio non proposto come partenza")
+        open_editor()
         page.wait_for_function(
             f"document.querySelector('.o_rs_topbar') && "
             f"document.querySelector('.o_rs_topbar').textContent.includes('Da studio {STAMP}')",
@@ -834,17 +908,13 @@ with sync_playwright() as p:
     def new_from_odoo_document():
         go_list()
         click_new()
-        page.fill(f"{app} input[placeholder='Nome del report']", f"Da Odoo {STAMP}")
-        source = page.locator(f"{app} select.form-select >> nth=1")
-        if not source.locator("optgroup[label='Documenti Odoo']").count():
+        page.fill(".o_form_view .o_field_widget[name=name] input", f"Da Odoo {STAMP}")
+        label = form_many2one("source_action_id", "Fattura PROFORMA") or form_many2one("source_action_id", "Ordine")
+        if not label:
             # Solo chi può modificare il QWeb libero vede i documenti Odoo.
-            page.click(f"{app} button:has-text('Abbandona')")
+            page.click(".o_form_button_cancel")
             return SKIPPED
-        option = source.locator("optgroup[label='Documenti Odoo'] option", has_text=f"({args.model})").first
-        label = option.inner_text()
-        source.select_option(option.get_attribute("value"))
-        page.click("button:has-text('Open Visual Editor')")
-        page.locator(".o_dialog button.btn-primary").click()
+        open_editor()
         page.wait_for_selector(f"{topbar} .badge:has-text('QWeb libero')", timeout=20000)
         expect("t-name" in page.locator("textarea.font-monospace").input_value(), "template QWeb vuoto")
         return f"copiato: {label}"
@@ -854,7 +924,8 @@ with sync_playwright() as p:
 
     def open_from_list(name):
         page.locator(f"{row} td[name=name]", has_text=name).first.click()
-        page.wait_for_selector(topbar)
+        page.wait_for_selector(".o_form_view")
+        open_editor()
 
     def toggle_cell(name):
         return page.locator(row, has_text=name).first.locator("td[name=enabled] input")
@@ -918,7 +989,16 @@ with sync_playwright() as p:
         expect(archived["name"] in names, f"filtro Archiviati: {names}")
         cell = toggle_cell(archived["name"])
         expect(not cell.is_checked() and cell.is_disabled(), "un archiviato è attivo o riattivabile")
-        return f"archiviati: {len(names)}; non attivo e interruttore bloccato"
+        # Scheda di un archiviato: nastro rosso e nessuna modifica possibile.
+        page.locator(f"{row} td[name=name]", has_text=archived["name"]).first.click()
+        page.wait_for_selector(".o_form_view .ribbon")
+        ribbon = page.locator(".o_form_view .ribbon").inner_text().strip()
+        editable = page.locator(".o_form_view .o_field_widget[name=name] input").count()
+        expect("ARCHIVIATO" in ribbon.upper() and editable == 0, f"nastro {ribbon!r}, nome modificabile: {editable}")
+        page.locator(".o_breadcrumb a", has_text="Saved Layouts").first.click()
+        page.wait_for_selector(row)
+        page.wait_for_timeout(800)
+        return f"archiviati: {len(names)}; non attivo e interruttore bloccato; scheda con nastro {ribbon!r}"
 
     def reactivate_toggle():
         """Annulla archiviazione: torna in elenco, non attivo; poi lo si riattiva."""
@@ -1311,6 +1391,7 @@ with sync_playwright() as p:
         step(page, "copia_versione", copy_version)
         step(page, "torna_elenco", back_to_list)
         step(page, "ordina_per_nome", sort_by_name)   # qui l'elenco ha almeno due report
+        step(page, "scheda_report", report_page)
         step(page, "esporta_importa", export_import)
         step(page, "ricerca", search_by_name)
         step(page, "nuovo_da_report_studio", new_from_studio_report)

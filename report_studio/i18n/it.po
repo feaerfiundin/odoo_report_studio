@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 10:21+0000\n"
-"PO-Revision-Date: 2026-11-29 10:21+0000\n"
+"POT-Creation-Date: 2026-11-29 11:44+0000\n"
+"PO-Revision-Date: 2026-11-29 11:44+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -46,6 +46,7 @@ msgstr "%s (importato)"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "'Invoice - %s' % object.name"
 msgstr "'Fattura - %s' % object.name"
 
@@ -87,6 +88,7 @@ msgstr "(principale)"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "(object.name + '.pdf')"
 msgstr "(object.name + '.pdf')"
 
@@ -141,6 +143,11 @@ msgid "A section repeated on every page needs a height in mm"
 msgstr "Una sezione ripetuta su ogni pagina richiede un'altezza in mm"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_needaction
+msgid "Action Needed"
+msgstr "Azione richiesta"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__enabled
@@ -160,7 +167,28 @@ msgid "Active Version"
 msgstr "Versione attiva"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_ids
+msgid "Activities"
+msgstr "Attività"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "Decorazione eccezione attività"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_state
+msgid "Activity State"
+msgstr "Stato attività"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "Icona tipo di attività"
+
+#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Add to Print Menu"
 msgstr "Aggiungi al menu Stampa"
 
@@ -235,6 +263,7 @@ msgstr "Arch"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Archived"
 msgstr "Archiviato"
 
@@ -249,6 +278,12 @@ msgid ""
 "Archived report: it is not listed in the Print menu. Restore it from Saved "
 "Layouts (Actions &gt; Unarchive)."
 msgstr "Report archiviato: non compare nel menu Stampa. Ripristinalo da Saved Layouts (Azioni &gt; Annulla archiviazione)."
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Archived report: read only"
+msgstr "Report archiviato: sola lettura"
 
 #. module: report_studio
 #. odoo-javascript
@@ -286,6 +321,11 @@ msgstr "In testa a ogni pagina"
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 msgid "Attachment"
 msgstr "Allegato"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_attachment_count
+msgid "Attachment Count"
+msgstr "Numero allegati"
 
 #. module: report_studio
 #. odoo-javascript
@@ -446,6 +486,12 @@ msgid "Choose the model"
 msgstr "Scegli il modello"
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Choose the model or a starting document."
+msgstr "Scegli il modello o un documento di partenza."
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid ""
@@ -538,6 +584,13 @@ msgid "Condition false for this record: content hidden"
 msgstr "Condizione falsa per questo record: contenuto nascosto"
 
 #. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__print_lang_field
+msgid ""
+"Contact field (many2one to res.partner) whose language is used, e.g. "
+"partner_id."
+msgstr "Campo contatto (many2one a res.partner) di cui si usa la lingua, es. partner_id."
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Content"
@@ -546,6 +599,7 @@ msgstr "Contenuto"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Copy into a new report"
 msgstr "Copia in un nuovo report"
 
@@ -629,6 +683,7 @@ msgstr "Dati del blocco"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Date"
 msgstr "Data"
 
@@ -660,8 +715,14 @@ msgstr "Elimina il blocco"
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/editor_dialogs.js:0
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Delete the version"
 msgstr "Elimina la versione"
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "Delete this version? This cannot be undone."
+msgstr "Eliminare questa versione? L'operazione non si può annullare."
 
 #. module: report_studio
 #. odoo-javascript
@@ -740,6 +801,8 @@ msgstr "Definizione della bozza"
 
 #. module: report_studio
 #. odoo-javascript
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
 #: code:addons/report_studio/static/src/js/editor_dialogs.js:0
 msgid "Draft discarded"
 msgstr "Bozza scartata"
@@ -751,6 +814,12 @@ msgid "Draft saved"
 msgstr "Bozza salvata"
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Draft saved: %s"
+msgstr "Bozza salvata: %s"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Drag to move the block"
@@ -758,6 +827,7 @@ msgstr "Trascina per spostare il blocco"
 
 #. module: report_studio
 #: model:ir.model.fields.selection,name:report_studio.selection__res_users__report_studio_role__editor
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Editor"
 msgstr "Editor"
 
@@ -877,10 +947,25 @@ msgid "Fixed width (mm)"
 msgstr "Larghezza fissa (mm)"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_follower_ids
+msgid "Followers"
+msgstr "Seguito da"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "Seguito da (partner)"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Font"
 msgstr "Carattere"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "Icona Font Awesome es. fa-tasks"
 
 #. module: report_studio
 #. odoo-python
@@ -938,6 +1023,11 @@ msgid "Grid"
 msgstr "Griglia"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__has_message
+msgid "Has Message"
+msgstr "Contiene messaggio"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/field_selector.xml:0
 msgid "Header"
@@ -983,10 +1073,30 @@ msgid "ID"
 msgstr "ID"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_exception_icon
+msgid "Icon"
+msgstr "Icona"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "Icona per indicare un'attività eccezione."
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "If %(path)s %(op)s %(value)s"
 msgstr "Se %(path)s %(op)s %(value)s"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "Se selezionata, nuovi messaggi richiedono attenzione."
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__message_has_error
+msgid "If checked, some messages have a delivery error."
+msgstr "Se selezionata, alcuni messaggi presentano un errore di consegna."
 
 #. module: report_studio
 #. odoo-javascript
@@ -1224,6 +1334,11 @@ msgid "Invalid value for %(key)s: %(value)r"
 msgstr "Valore non valido per %(key)s: %(value)r"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_is_follower
+msgid "Is Follower"
+msgstr "Sta seguendo"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid ""
@@ -1247,6 +1362,12 @@ msgstr "Corsivo"
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Italic text"
 msgstr "Testo in corsivo"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__definition_json
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "JSON"
+msgstr "JSON"
 
 #. module: report_studio
 #: model:ir.model.fields.selection,name:report_studio.selection__rs_report_export__export_format__json
@@ -1289,6 +1410,16 @@ msgid "Label Font"
 msgstr "Carattere etichetta"
 
 #. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "Language"
+msgstr "Lingua"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__print_lang_field
+msgid "Language Read from"
+msgstr "Lingua letta da"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Language of the texts you are editing; the page in the center shows it"
@@ -1299,6 +1430,12 @@ msgstr "Lingua dei testi che stai modificando; la pagina centrale la mostra"
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Language read from the contact"
 msgstr "Lingua letta dal contatto"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Language settings changed from the report page"
+msgstr "Impostazioni della lingua cambiate dalla scheda del report"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
@@ -1383,6 +1520,11 @@ msgid "Lock: it does not change when the other columns change"
 msgstr "Blocca: non cambia quando si modificano le altre colonne"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__base_lang
+msgid "Main Language"
+msgstr "Lingua principale"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Main language of the texts:"
@@ -1391,6 +1533,7 @@ msgstr "Lingua principale dei testi:"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Make it the active (printed) version"
 msgstr "Rendila la versione attiva (stampata)"
 
@@ -1419,6 +1562,16 @@ msgid "Merge with the next rows"
 msgstr "Unisci con le righe successive"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_has_error
+msgid "Message Delivery error"
+msgstr "Errore di consegna messaggio"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_ids
+msgid "Messages"
+msgstr "Messaggi"
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Middle of the cell"
@@ -1435,8 +1588,10 @@ msgstr "Modalità"
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_block__model_name
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__setup_model
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_block_view_search
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Model"
@@ -1527,6 +1682,11 @@ msgid ""
 msgstr "Sposta, trascina, elimina il blocco o seleziona il suo contenitore con la barra sopra di esso nella pagina."
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "Scadenza mia attività"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
@@ -1537,7 +1697,6 @@ msgstr "Nome"
 
 #. module: report_studio
 #. odoo-javascript
-#: code:addons/report_studio/static/src/js/rs_report_list.js:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "New Report"
 msgstr "Nuovo report"
@@ -1553,6 +1712,27 @@ msgstr "Nuovo report creato dalla copia"
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 msgid "New version"
 msgstr "Nuova versione"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "New version %(version)s saved: %(comment)s"
+msgstr "Nuova versione %(version)s salvata: %(comment)s"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "Scadenza prossima attività"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_summary
+msgid "Next Activity Summary"
+msgstr "Riepilogo prossima attività"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_type_id
+msgid "Next Activity Type"
+msgstr "Tipologia prossima attività"
 
 #. module: report_studio
 #. odoo-javascript
@@ -1613,6 +1793,22 @@ msgid "Not in Print Menu"
 msgstr "Non nel menu Stampa"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__note
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "Notes"
+msgstr "Note"
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "Notes about the report..."
+msgstr "Note sul report..."
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_needaction_counter
+msgid "Number of Actions"
+msgstr "Numero di azioni"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Number of Columns"
@@ -1622,6 +1818,21 @@ msgstr "Numero di colonne"
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__version_count
 msgid "Number of Versions"
 msgstr "N. versioni"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__message_has_error_counter
+msgid "Number of errors"
+msgstr "Numero di errori"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "Numero di messaggi che richiedono un'azione"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "Numero di messaggi con errore di consegna"
 
 #. module: report_studio
 #. odoo-javascript
@@ -1704,6 +1915,20 @@ msgstr "Operatore"
 #: code:addons/report_studio/lib/compiler.py:0
 msgid "Operator not allowed: %r"
 msgstr "Operatore non ammesso: %r"
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__source_action_id
+msgid ""
+"Optional (Report Studio administrators): an Odoo document to copy as free "
+"QWeb. Its model is used."
+msgstr "Facoltativo (amministratori di Report Studio): un documento Odoo da copiare in QWeb libero. Se ne usa il modello."
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__source_report_id
+msgid ""
+"Optional: a Report Studio report to start from (copy of its active version)."
+" Its model is used."
+msgstr "Facoltativo: un report di Report Studio da cui partire (copia della versione attiva). Se ne usa il modello."
 
 #. module: report_studio
 #. odoo-python
@@ -1797,6 +2022,11 @@ msgid "Print Menu Name"
 msgstr "Nome nel menu Stampa"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__print_lang_enabled
+msgid "Print in the Customer Language"
+msgstr "Stampa nella lingua del cliente"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 msgid "Print in the customer language"
@@ -1809,6 +2039,7 @@ msgstr "Nome del file stampato"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Printing"
 msgstr "Stampa"
 
@@ -1831,6 +2062,12 @@ msgid ""
 "Python expression for the attachment name; empty: not saved. E.g.: "
 "(object.name + '.pdf')"
 msgstr "Espressione Python per il nome dell'allegato; vuoto: non salvato. Es.: (object.name + '.pdf')"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__qweb_xml
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "QWeb / XML"
+msgstr "QWeb / XML"
 
 #. module: report_studio
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__view_id
@@ -1908,6 +2145,7 @@ msgstr "Rimuovi colonna"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Remove from Print Menu"
 msgstr "Rimuovi dal menu Stampa"
 
@@ -1935,6 +2173,7 @@ msgstr "Ripetuta su ogni pagina del PDF, insieme a intestazione/piè di pagina a
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__report_id
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Report"
@@ -2044,8 +2283,14 @@ msgid "Reports imported: %s"
 msgstr "Report importati: %s"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__activity_user_id
+msgid "Responsible User"
+msgstr "Utente responsabile"
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Restore as a new version"
 msgstr "Ripristina come nuova versione"
 
@@ -2327,6 +2572,16 @@ msgid "Starting Document"
 msgstr "Documento di partenza"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__source_action_id
+msgid "Starting Odoo Document"
+msgstr "Documento Odoo di partenza"
+
+#. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__source_report_id
+msgid "Starting Report"
+msgstr "Report di partenza"
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Starting document not found."
@@ -2337,6 +2592,15 @@ msgstr "Documento di partenza non trovato."
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Starting report not found."
 msgstr "Report di partenza non trovato."
+
+#. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr "Stato basato sulle attività\nIn ritardo: scadenza già superata\nOggi: attività in data odierna\nPianificato: attività future."
 
 #. module: report_studio
 #. odoo-javascript
@@ -2589,6 +2853,14 @@ msgid "The report definition is not valid JSON: %s"
 msgstr "La definizione del report non è JSON valido: %s"
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid ""
+"The report is archived: no change is possible. Restore it from the archive "
+"first."
+msgstr "Il report è archiviato: nessuna modifica è possibile. Prima ripristinalo dall'archivio."
+
+#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 msgid "The report is in the Print menu of the model"
 msgstr "Il report è nel menu Stampa del modello"
@@ -2732,6 +3004,11 @@ msgid ""
 msgstr "Traduzione in %(lang)s: testi, etichette e intestazioni si scrivono in questa lingua. Se lasci vuoto, si stampa il testo in %(base)s (in grigio)."
 
 #. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "Tipo di attività eccezione sul record."
+
+#. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "Unable to draw the page"
@@ -2799,7 +3076,27 @@ msgid "Version"
 msgstr "Versione"
 
 #. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Version %(old)s restored as version %(new)s"
+msgstr "Versione %(old)s ripristinata come versione %(new)s"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Version %(version)s copied into the new report %(name)s"
+msgstr "Versione %(version)s copiata nel nuovo report %(name)s"
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "Version %s deleted"
+msgstr "Versione %s eliminata"
+
+#. module: report_studio
 #. odoo-javascript
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
 #: code:addons/report_studio/static/src/js/editor_dialogs.js:0
 msgid "Version %s is now the active one"
 msgstr "La versione %s ora è quella attiva"
@@ -2821,6 +3118,7 @@ msgstr "Versione salvata"
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
 #: model:ir.model.fields,field_description:report_studio.field_rs_report__version_ids
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "Versions"
 msgstr "Versioni"
 
@@ -2973,6 +3271,7 @@ msgstr "sfondo della colonna"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "company paper format"
 msgstr "formato carta dell'azienda"
 
@@ -2994,6 +3293,11 @@ msgstr "es. Dati cliente"
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
 msgid "e.g. Delivery no.:"
 msgstr "es. DDT num:"
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
+msgid "e.g. Delivery note"
+msgstr "es. DDT"
 
 #. module: report_studio
 #. odoo-javascript
@@ -3102,6 +3406,7 @@ msgstr "nome della copia"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "no comment"
 msgstr "nessun commento"
 
@@ -3151,6 +3456,7 @@ msgstr "stile delle righe"
 
 #. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_form
 msgid "same as the report name"
 msgstr "come il nome del report"
 
@@ -3199,5 +3505,5 @@ msgstr "— nessuno: report vuoto a blocchi —"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-msgid "← Saved Layouts"
-msgstr "← Saved Layouts"
+msgid "← Back"
+msgstr "← Indietro"

@@ -578,7 +578,9 @@ export class ReportStudioApp extends Component {
                 user.hasGroup("report_studio.group_rs_editor"),
                 user.hasGroup("base.group_system"),
             ]);
-            this.state.canWrite = editor || system;
+            // Editors and administrators; an archived report is read only.
+            this.userCanWrite = editor || system;
+            this.state.canWrite = this.userCanWrite;
             const [languages, labels] = await Promise.all([
                 this.orm.call("rs.report", "get_languages", []),
                 this.orm.call("rs.report", "get_editor_labels", []),
@@ -868,6 +870,7 @@ export class ReportStudioApp extends Component {
         this.state.modelName = report.model_name;
         this.state.mode = report.report_mode;
         this.state.archived = !report.active;
+        this.state.canWrite = this.userCanWrite && report.active;
         this.state.enabled = report.enabled;
         this.state.fields = await this.fetchFields(report.model_name);
         const [extra] = await this.orm.read("rs.report", [reportId], ["draft_definition", "draft_comment"], {

@@ -97,6 +97,34 @@ class RsReportVersion(models.Model):
             )
         return super().write(vals)
 
+    # ----- buttons of the Versions tab of the report page -----
+
+    def action_activate(self):
+        self.ensure_one()
+        self.report_id.activate_version_by_id(self.id)
+        return True
+
+    def action_restore(self):
+        self.ensure_one()
+        self.report_id.restore_version_by_id(self.id)
+        return True
+
+    def action_copy(self):
+        self.ensure_one()
+        copy = self.report_id.action_copy_version_to_new_report(self)
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "rs.report",
+            "res_id": copy.id,
+            "views": [(self.env.ref("report_studio.rs_report_view_form").id, "form")],
+            "target": "current",
+        }
+
+    def action_delete(self):
+        self.ensure_one()
+        self.report_id.delete_version_by_id(self.id)
+        return True
+
     def unlink(self):
         """Delete old versions and their QWeb views; never the active one."""
         if self.filtered("is_active"):

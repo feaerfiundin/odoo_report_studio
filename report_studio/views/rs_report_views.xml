@@ -38,6 +38,201 @@
         </field>
     </record>
 
+    <!-- Report page: setup, print and language settings, tabs (Notes, Versions,
+         JSON, QWeb/XML) and the chatter with the history of the report. The
+         visual editor opens with the Editor button. An archived report is
+         read only (ribbon "Archived"). -->
+    <record id="rs_report_view_form" model="ir.ui.view">
+        <field name="name">rs.report.form</field>
+        <field name="model">rs.report</field>
+        <field name="arch" type="xml">
+            <form string="Report">
+                <header>
+                    <button
+                        name="action_open_editor"
+                        type="object"
+                        string="Editor"
+                        icon="fa-paint-brush"
+                        class="btn-primary o_rs_open_editor"
+                    />
+                    <button
+                        name="action_add_print_menu"
+                        type="object"
+                        string="Add to Print Menu"
+                        icon="fa-print"
+                        class="o_rs_add_print_menu"
+                        invisible="not id or in_print_menu or not active or not enabled"
+                        groups="report_studio.group_rs_editor,base.group_system"
+                    />
+                    <button
+                        name="action_remove_print_menu"
+                        type="object"
+                        string="Remove from Print Menu"
+                        class="o_rs_remove_print_menu"
+                        invisible="not id or not in_print_menu or not active"
+                        groups="report_studio.group_rs_editor,base.group_system"
+                    />
+                </header>
+                <sheet>
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+                    <field name="active" invisible="1" />
+                    <field name="id" invisible="1" />
+                    <div class="oe_title">
+                        <label for="name" />
+                        <h1>
+                            <field
+                                name="name"
+                                placeholder="e.g. Delivery note"
+                                readonly="not active"
+                            />
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Report">
+                            <field
+                                name="setup_model"
+                                invisible="id or source_report_id or source_action_id"
+                                required="not id and not source_report_id and not source_action_id"
+                            />
+                            <field
+                                name="source_report_id"
+                                invisible="id or source_action_id"
+                                options="{'no_create': True, 'no_open': True}"
+                            />
+                            <field
+                                name="source_action_id"
+                                invisible="id or source_report_id"
+                                options="{'no_create': True, 'no_open': True}"
+                                groups="report_studio.group_rs_manager,base.group_system"
+                            />
+                            <field name="model_name" string="Model" invisible="not id" />
+                            <field name="report_mode" invisible="not id" readonly="1" />
+                            <field
+                                name="enabled"
+                                widget="boolean_toggle"
+                                readonly="not active"
+                                invisible="not id"
+                            />
+                            <field name="in_print_menu" readonly="1" invisible="not id" />
+                        </group>
+                        <group string="Printing">
+                            <field
+                                name="print_name"
+                                placeholder="same as the report name"
+                                readonly="not active"
+                            />
+                            <field
+                                name="paperformat_id"
+                                options="{'no_create': True}"
+                                placeholder="company paper format"
+                                readonly="not active"
+                            />
+                            <field
+                                name="print_report_name"
+                                placeholder="'Invoice - %s' % object.name"
+                                readonly="not active"
+                            />
+                            <field
+                                name="attachment"
+                                placeholder="(object.name + '.pdf')"
+                                readonly="not active"
+                            />
+                            <field name="attachment_use" readonly="not active" />
+                        </group>
+                        <group
+                            string="Language"
+                            invisible="not id or report_mode == 'qweb'"
+                        >
+                            <field name="base_lang" readonly="not active" />
+                            <field name="print_lang_enabled" readonly="not active" />
+                            <field
+                                name="print_lang_field"
+                                invisible="not print_lang_enabled"
+                                readonly="not active"
+                            />
+                        </group>
+                    </group>
+                    <notebook invisible="not id">
+                        <page string="Notes" name="notes">
+                            <field
+                                name="note"
+                                placeholder="Notes about the report..."
+                                readonly="not active"
+                            />
+                        </page>
+                        <page string="Versions" name="versions">
+                            <field name="version_ids" readonly="not active">
+                                <list
+                                    create="0"
+                                    delete="0"
+                                    editable="bottom"
+                                    decoration-bf="is_active"
+                                >
+                                    <field name="version_no" readonly="1" />
+                                    <field name="create_date" string="Date" readonly="1" />
+                                    <field name="user_id" readonly="1" />
+                                    <field name="comment" placeholder="no comment" />
+                                    <field name="is_active" readonly="1" />
+                                    <button
+                                        name="action_activate"
+                                        type="object"
+                                        icon="fa-check"
+                                        title="Make it the active (printed) version"
+                                        invisible="is_active"
+                                    />
+                                    <button
+                                        name="action_restore"
+                                        type="object"
+                                        icon="fa-undo"
+                                        title="Restore as a new version"
+                                    />
+                                    <button
+                                        name="action_copy"
+                                        type="object"
+                                        icon="fa-copy"
+                                        title="Copy into a new report"
+                                    />
+                                    <button
+                                        name="action_delete"
+                                        type="object"
+                                        icon="fa-trash"
+                                        title="Delete the version"
+                                        invisible="is_active"
+                                        confirm="Delete this version? This cannot be undone."
+                                    />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="JSON" name="json">
+                            <field
+                                name="definition_json"
+                                widget="code"
+                                options="{'mode': 'javascript'}"
+                                readonly="1"
+                                nolabel="1"
+                            />
+                        </page>
+                        <page string="QWeb / XML" name="qweb">
+                            <field
+                                name="qweb_xml"
+                                widget="code"
+                                options="{'mode': 'xml'}"
+                                readonly="1"
+                                nolabel="1"
+                            />
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
     <record id="rs_report_view_search" model="ir.ui.view">
         <field name="name">rs.report.search</field>
         <field name="model">rs.report</field>
@@ -140,8 +335,13 @@
     <record id="action_rs_report_list" model="ir.actions.act_window">
         <field name="name">Saved Layouts</field>
         <field name="res_model">rs.report</field>
-        <field name="view_mode">list</field>
-        <field name="view_id" ref="rs_report_view_list" />
+        <field name="view_mode">list,form</field>
+        <field
+            name="view_ids"
+            eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('rs_report_view_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('rs_report_view_form')})]"
+        />
         <field name="search_view_id" ref="rs_report_view_search" />
         <field name="context">{}</field>
         <field name="help" type="html">

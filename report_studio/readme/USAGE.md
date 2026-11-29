@@ -22,6 +22,17 @@ Unarchive them from the **Actions** menu of the list: an archived report is
 inactive, hidden, shown only with the **Archived** filter, and cannot be
 activated until it is unarchived.
 
+Report page: a click on a report in Saved Layouts opens its page. On top
+the **Editor** button opens the visual editor; in the middle the settings
+(name, model or starting document for a new report, Active, Print menu,
+printing and language settings); below the tabs **Notes**, **Versions**
+(activate, restore, copy, delete, comments), **JSON** (definition of the
+active version) and **QWeb / XML** (generated templates). On the right the
+chatter keeps the history of the report (creation, versions, drafts,
+changes) and allows messages, notes, activities, attachments and followers.
+An archived report shows the red **Archived** ribbon and cannot be changed;
+its editor opens read only.
+
 Export: select reports in Saved Layouts (or Reports) and use **Actions →
 Export Report**. The popup offers **QWeb XML**, a data file for an Odoo
 module (QWeb templates and print action, working without Report Studio

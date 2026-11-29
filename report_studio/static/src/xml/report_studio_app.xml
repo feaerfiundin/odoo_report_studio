@@ -182,12 +182,13 @@
             <!-- EDITOR -->
             <t t-else="">
                 <div class="o_rs_topbar d-flex align-items-center gap-2 px-3 py-2 border-bottom">
-                    <button class="btn btn-outline-secondary" t-on-click="backToList">← Saved Layouts</button>
+                    <button class="btn btn-outline-secondary o_rs_back" t-on-click="backToList">← Back</button>
                     <span class="o_rs_report_name fw-bold"><t t-esc="state.reportName"/></span>
                     <span class="badge text-bg-light border"><t t-esc="state.modelName"/></span>
                     <span class="badge bg-secondary"><t t-if="state.mode === 'qweb'">Free QWeb</t><t t-else="">Blocks</t></span>
                     <span t-if="state.hasDraft" class="badge text-bg-warning o_rs_draft_badge"
                           title="Work saved without a new version: printing uses the active version">Draft</span>
+                    <span t-if="state.archived" class="text-danger small o_rs_read_only">Archived report: read only</span>
                     <span t-if="state.dirty" class="text-warning small">Unsaved changes</span>
 
                     <div class="ms-auto d-flex align-items-center gap-2">

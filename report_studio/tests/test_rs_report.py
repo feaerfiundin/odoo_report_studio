@@ -567,6 +567,51 @@ class TestRsReport(TransactionCase):
         self.assertIn(b"Ciao", html)                  # customer language, as in Report Studio
         self.assertIn(order.name.encode(), html)
 
+    def test_report_page_create_and_history(self):
+        Report = self.env["rs.report"]
+        # from the model, as the report page does
+        report = Report.create({"name": "From page", "setup_model": "sale.order"})
+        self.assertEqual(report.model_name, "sale.order")
+        self.assertEqual(report.version_count, 1)
+        # from a starting document
+        copy = Report.create({"name": "From source", "source_report_id": self.report.id})
+        self.assertEqual(copy.model_name, "sale.order")
+        with self.assertRaises(UserError):
+            Report.create({"name": "Nothing"})
+        self.assertIn("sale.order", dict(Report._selection_setup_models()))
+        # chatter: creation and versions are logged
+        report.action_save_version(json.dumps({"children": []}), "second")
+        report.activate_version_by_id(report.version_ids.filtered(lambda v: v.version_no == 1).id)
+        bodies = " ".join(report.message_ids.mapped("body"))
+        self.assertIn("New version 2 saved", bodies)
+        self.assertIn("Version 1 is now the active one", bodies)
+        # JSON and QWeb/XML tabs
+        report.action_save_version(json.dumps({"children": [{"type": "text", "content": "Tab"}]}), "x")
+        self.assertIn('"content": "Tab"', report.definition_json)
+        self.assertIn("\n  ", report.definition_json)          # indented
+        self.assertIn('t-name="report_studio.rs_report_%s_v3"' % report.id, report.qweb_xml)
+        # language settings from the page: a new version
+        count = report.version_count
+        report.write({"print_lang_enabled": True, "print_lang_field": "partner_id"})
+        self.assertEqual(report.version_count, count + 1)
+        self.assertEqual(json.loads(report.current_version_id.definition)["print_lang"],
+                         {"enabled": True, "field": "partner_id"})
+        # editor button
+        self.assertEqual(report.action_open_editor()["params"], {"report_id": report.id})
+
+    def test_archived_report_is_read_only(self):
+        self.report.action_archive()
+        for vals in ({"name": "Changed"}, {"note": "<p>x</p>"}, {"print_name": "x"}):
+            with self.assertRaises(UserError):
+                self.report.write(vals)
+        with self.assertRaises(UserError):
+            self.report.action_save_version(json.dumps({"children": []}))
+        with self.assertRaises(UserError):
+            self.report.save_draft(json.dumps({"children": []}))
+        self.report.message_post(body="still possible")       # chatter stays usable
+        self.report.action_unarchive()
+        self.report.name = "Changed"
+
     def _sale_order(self):
         partner = self.env["res.partner"].create({"name": "Preview customer"})
         return self.env["sale.order"].create({"partner_id": partner.id})

@@ -8,12 +8,8 @@ import { useRef } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 
-// Saved Layouts list: "New" and a click on a row open the Report Studio editor
-// (client action) instead of the standard form. The editor opens on top of the
-// list (breadcrumb), so search and filters are kept when going back.
-function editorAction(name, params) {
-    return { type: "ir.actions.client", tag: "report_studio.editor", name, params };
-}
+// Saved Layouts list: the standard list (New and a click on a row open the
+// report page), plus the Import button for Report Studio JSON files.
 
 export class RsReportListController extends ListController {
     static template = "report_studio.RsReportListView";
@@ -44,16 +40,6 @@ export class RsReportListController extends ListController {
             const message = error?.data?.message || error?.message || _t("Import failed");
             this.notificationService.add(message, { type: "danger" });
         }
-    }
-
-    async createRecord() {
-        await this.actionService.doAction(editorAction(_t("New Report"), { new: true }));
-    }
-
-    async openRecord(record) {
-        await this.actionService.doAction(
-            editorAction(record.data.name, { report_id: record.resId })
-        );
     }
 }
 

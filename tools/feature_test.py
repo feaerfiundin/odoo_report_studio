@@ -346,11 +346,16 @@ with sync_playwright() as p:
         return f"{before} -> {after} -> ripristinato"
 
     def editor_apre():
+        """Riga -> scheda del report -> Editor -> Indietro -> scheda -> elenco."""
         page.locator(f"{ROW} td[name=name]").first.click()
+        page.wait_for_selector(".o_form_view .o_rs_open_editor")
+        page.click(".o_form_view .o_rs_open_editor")
         page.wait_for_selector(".o_rs_topbar")
-        page.locator(".o_rs_app button", has_text="Saved Layouts").first.click()
+        page.locator(".o_rs_topbar .o_rs_back").click()
+        page.wait_for_selector(".o_form_view")
+        page.locator(".o_breadcrumb a", has_text="Saved Layouts").first.click()
         page.wait_for_selector(LIST)
-        return "editor aperto e ritorno all'elenco"
+        return "scheda, editor e ritorno all'elenco"
 
     def editor_pagina_report():
         open_print_form(page, f"{STAMP} fattura")

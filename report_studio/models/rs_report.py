@@ -4,6 +4,8 @@ import json
 import uuid
 from contextlib import contextmanager
 
+from lxml import etree
+
 from odoo import api, fields, models
 from odoo.addons.base.models.ir_qweb import QWebException
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -39,18 +41,20 @@ class RsReport(models.Model):
     """
 
     _name = "rs.report"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = "Report Studio - Report"
     _order = "name"
 
-    name = fields.Char(required=True)
+    name = fields.Char(required=True, tracking=True)
     # Archived = active False (standard Odoo archive): hidden from the lists,
     # shown only with the Archived filter. Enabled = the report is in use (it
     # can be in the Print menu); an archived report is never enabled.
-    active = fields.Boolean(default=True, string="Not Archived")
+    active = fields.Boolean(default=True, string="Not Archived", tracking=True)
     enabled = fields.Boolean(
         string="Active",
         default=True,
         copy=False,
+        tracking=True,
         help="The report is in use: it can be in the Print menu. Off: suspended, "
         "still listed. An archived report is never active.",
     )
@@ -93,6 +97,7 @@ class RsReport(models.Model):
     in_print_menu = fields.Boolean(
         string="In Print Menu",
         copy=False,
+        tracking=True,
         help="The report is listed in the Print menu of its model (e.g. on the "
         "invoice). An archived report is never listed.",
     )
@@ -100,7 +105,9 @@ class RsReport(models.Model):
         string="Print Menu Name",
         help="Entry in the Print menu. Empty: the report name.",
     )
-    paperformat_id = fields.Many2one("report.paperformat", string="Paper Format")
+    paperformat_id = fields.Many2one(
+        "report.paperformat", string="Paper Format", tracking=True
+    )
     print_report_name = fields.Char(
         string="Printed Report Name",
         help="Python expression for the PDF file name, with the record in "
@@ -125,6 +132,54 @@ class RsReport(models.Model):
         string="Active Version",
         copy=False,
     )
+    # ----- report page (form) -----
+    # Setup of a new report: model, or starting document (Odoo document or
+    # Studio report), chosen only at creation.
+    setup_model = fields.Selection(
+        selection="_selection_setup_models", string="Model", copy=False
+    )
+    source_report_id = fields.Many2one(
+        "rs.report",
+        string="Starting Report",
+        copy=False,
+        help="Optional: a Report Studio report to start from (copy of its active "
+        "version). Its model is used.",
+    )
+    source_action_id = fields.Many2one(
+        "ir.actions.report",
+        string="Starting Odoo Document",
+        copy=False,
+        domain="[('report_type', '=', 'qweb-pdf'), ('model', '!=', False), "
+        "('report_name', 'not like', 'report_studio.')]",
+        help="Optional (Report Studio administrators): an Odoo document to copy "
+        "as free QWeb. Its model is used.",
+    )
+    note = fields.Html(string="Notes")
+    # Language of the texts and printing in the customer language: they live in
+    # the definition; changing them here saves a new version.
+    base_lang = fields.Selection(
+        selection="_selection_langs",
+        string="Main Language",
+        compute="_compute_lang_settings",
+        inverse="_inverse_lang_settings",
+    )
+    print_lang_enabled = fields.Boolean(
+        string="Print in the Customer Language",
+        compute="_compute_lang_settings",
+        inverse="_inverse_lang_settings",
+    )
+    print_lang_field = fields.Char(
+        string="Language Read from",
+        compute="_compute_lang_settings",
+        inverse="_inverse_lang_settings",
+        help="Contact field (many2one to res.partner) whose language is used, "
+        "e.g. partner_id.",
+    )
+    definition_json = fields.Text(
+        string="JSON", compute="_compute_sources_preview"
+    )
+    qweb_xml = fields.Text(string="QWeb / XML", compute="_compute_sources_preview")
+
     # Work in progress saved without a new version: the editor opens it, the
     # print action keeps using the active version.
     draft_definition = fields.Text(copy=False)
@@ -132,6 +187,88 @@ class RsReport(models.Model):
     version_count = fields.Integer(
         compute="_compute_version_count", string="Number of Versions"
     )
+
+    @api.model
+    def _selection_setup_models(self):
+        return [(m["model"], "%s (%s)" % (m["name"], m["model"])) for m in self.get_model_options()]
+
+    @api.model
+    def _selection_langs(self):
+        return self.env["res.lang"].get_installed()
+
+    def _current_definition(self):
+        """Definition being edited: the draft, or the active version."""
+        self.ensure_one()
+        try:
+            return json.loads(self.draft_definition or self.current_version_id.definition or "{}")
+        except (TypeError, ValueError):
+            return {}
+
+    @api.depends("current_version_id", "draft_definition")
+    def _compute_lang_settings(self):
+        for report in self:
+            definition = report._current_definition() if report.id else {}
+            options = definition.get("print_lang") or {}
+            report.base_lang = definition.get("base_lang") or (report.id and self._main_lang()) or False
+            report.print_lang_enabled = bool(options.get("enabled"))
+            report.print_lang_field = options.get("field") or "partner_id"
+
+    def _inverse_lang_settings(self):
+        for report in self:
+            if report.report_mode == "qweb" or not report.current_version_id:
+                continue
+            definition = json.loads(report.current_version_id.definition)
+            values = {
+                "base_lang": report.base_lang or definition.get("base_lang"),
+                "print_lang": {
+                    "enabled": bool(report.print_lang_enabled),
+                    "field": report.print_lang_field or "partner_id",
+                },
+            }
+            if not values["print_lang"]["enabled"]:
+                values["print_lang"] = None
+            if all(definition.get(key) == value for key, value in values.items()):
+                continue
+            for key, value in values.items():
+                if value is None:
+                    definition.pop(key, None)
+                else:
+                    definition[key] = value
+            report._create_version(
+                json.dumps(definition),
+                comment=self.env._("Language settings changed from the report page"),
+            )
+            if report.draft_definition:
+                draft = json.loads(report.draft_definition)
+                for key, value in values.items():
+                    if value is None:
+                        draft.pop(key, None)
+                    else:
+                        draft[key] = value
+                report.draft_definition = json.dumps(draft)
+
+    @api.depends("current_version_id")
+    def _compute_sources_preview(self):
+        for report in self:
+            version = report.current_version_id.sudo()
+            if not version:
+                report.definition_json = report.qweb_xml = False
+                continue
+            try:
+                report.definition_json = json.dumps(
+                    json.loads(version.definition), indent=2, ensure_ascii=False
+                )
+            except (TypeError, ValueError):
+                report.definition_json = version.definition
+            archs = []
+            for view in version.document_view_id | version.view_id:
+                try:
+                    node = etree.fromstring(view.arch_db)
+                    etree.indent(node, space="    ")
+                    archs.append(etree.tostring(node, encoding="unicode"))
+                except etree.XMLSyntaxError:
+                    archs.append(view.arch_db)
+            report.qweb_xml = "\n\n".join(archs)
 
     @api.depends("version_ids")
     def _compute_version_count(self):
@@ -142,11 +279,34 @@ class RsReport(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        reports = super().create(vals_list)
-        definition = self.env.context.get("rs_initial_definition") or EMPTY_DEFINITION
-        comment = self.env.context.get("rs_initial_comment") or self.env._("Initial version")
-        for report in reports:
+        """Create reports and their first version.
+
+        From the report page the model comes from setup_model, or from the
+        starting document (setup_source), whose definition is copied.
+        """
+        reports = self.browse()
+        default_definition = self.env.context.get("rs_initial_definition") or EMPTY_DEFINITION
+        default_comment = self.env.context.get("rs_initial_comment") or self.env._(
+            "Initial version"
+        )
+        for vals in vals_list:
+            vals = dict(vals)
+            definition, comment = default_definition, default_comment
+            source = vals.pop("setup_source", False)
+            if vals.get("source_report_id"):
+                source = "report:%s" % vals["source_report_id"]
+            elif vals.get("source_action_id"):
+                source = "action:%s" % vals["source_action_id"]
+            if source:
+                model_name, mode, definition, comment = self._source_values(source)
+                vals.update(model_id=self._get_model(model_name).id, report_mode=mode)
+            elif not vals.get("model_id") and vals.get("setup_model"):
+                vals["model_id"] = self._get_model(vals["setup_model"]).id
+            if not vals.get("model_id"):
+                raise UserError(self.env._("Choose the model or a starting document."))
+            report = super().create([vals])
             report._create_version(definition, comment=comment)
+            reports |= report
         return reports
 
     # Report fields copied to the print action.
@@ -192,8 +352,26 @@ class RsReport(models.Model):
                         )
                     )
 
+    def _check_not_archived(self):
+        if self.filtered(lambda r: not r.active):
+            raise UserError(
+                self.env._(
+                    "The report is archived: no change is possible. Restore it "
+                    "from the archive first."
+                )
+            )
+
     def write(self, vals):
         vals = dict(vals)
+        changes = {
+            key
+            for key in vals
+            if key != "active"
+            and not key.startswith(("message_", "activity_"))
+            and not (key == "enabled" and not vals[key])
+        }
+        if changes and not vals.get("active"):
+            self._check_not_archived()
         if vals.get("active") is False:
             # Archiving suspends the report.
             vals["enabled"] = False
@@ -369,6 +547,7 @@ class RsReport(models.Model):
         """Compile the definition, create a new immutable version and activate it."""
         self.ensure_one()
         self.check_access("write")
+        self._check_not_archived()
         self._check_model_access()
         definition = definition or EMPTY_DEFINITION
         self._check_definition_permission(definition)
@@ -690,8 +869,8 @@ class RsReport(models.Model):
         ).id
 
     @api.model
-    def create_from_source(self, name, source_key):
-        """Create an editable report from an Odoo document or a Studio report."""
+    def _source_values(self, source_key):
+        """(model, mode, definition, comment) of a starting document."""
         kind, _sep, raw_id = (source_key or "").partition(":")
         if not raw_id.isdigit():
             raise UserError(self.env._("Invalid starting document."))
@@ -699,11 +878,13 @@ class RsReport(models.Model):
             source = self.browse(int(raw_id)).exists()
             if not source:
                 raise UserError(self.env._("Starting report not found."))
-            definition = source.current_version_id.definition
-            model_name = source.model_name
-            mode = source.report_mode
-            comment = self.env._("Copy of %s", source.name)
-        elif kind == "action":
+            return (
+                source.model_name,
+                source.report_mode,
+                source.current_version_id.definition,
+                self.env._("Copy of %s", source.name),
+            )
+        if kind == "action":
             action = self.env["ir.actions.report"].browse(int(raw_id)).exists()
             if not action:
                 raise UserError(self.env._("Starting document not found."))
@@ -714,21 +895,22 @@ class RsReport(models.Model):
                 raise UserError(
                     self.env._("QWeb template of document %s not found.", action.name)
                 )
-            definition = json.dumps({"mode": "qweb", "arch": view.arch_db})
-            model_name = action.model
-            mode = "qweb"
-            comment = self.env._("Copy of Odoo document %s", action.name)
-        else:
-            raise UserError(self.env._("Invalid starting document."))
-        model = self._get_model(model_name)
-        return (
-            self.with_context(
-                rs_initial_definition=definition,
-                rs_initial_comment=comment,
+            return (
+                action.model,
+                "qweb",
+                json.dumps({"mode": "qweb", "arch": view.arch_db}),
+                self.env._("Copy of Odoo document %s", action.name),
             )
-            .create({"name": name, "model_id": model.id, "report_mode": mode})
-            .id
-        )
+        raise UserError(self.env._("Invalid starting document."))
+
+    @api.model
+    def create_from_source(self, name, source_key):
+        """Create an editable report from an Odoo document or a Studio report."""
+        kind, _sep, raw_id = (source_key or "").partition(":")
+        field = {"report": "source_report_id", "action": "source_action_id"}.get(kind)
+        if not field or not raw_id.isdigit():
+            raise UserError(self.env._("Invalid starting document."))
+        return self.create({"name": name, field: int(raw_id)}).id
 
     def action_copy_version_to_new_report(self, version, name=None):
         """Create a new report from the definition of a version, without history.
@@ -737,7 +919,7 @@ class RsReport(models.Model):
         versions of the original.
         """
         version = self._get_own_version(version)
-        return self.with_context(
+        copy = self.with_context(
             rs_initial_definition=version.definition,
             rs_initial_comment=self.env._(
                 "Copy of %(name)s, version %(version)s",
@@ -751,57 +933,96 @@ class RsReport(models.Model):
                 "report_mode": self.report_mode,
             }
         )
+        self._log(
+            self.env._("Version %(version)s copied into the new report %(name)s",
+                       version=version.version_no, name=copy.name)
+        )
+        return copy
 
     def action_restore_version(self, version):
         """Restore a version by creating a new version copied from it."""
         version = self._get_own_version(version)
-        return self._create_version(
+        restored = self._create_version(
             version.definition,
             comment=self.env._("Restored from version %s", version.version_no),
         )
+        self._log(
+            self.env._("Version %(old)s restored as version %(new)s",
+                       old=version.version_no, new=restored.version_no)
+        )
+        return restored
 
     # ----- public methods called by the editor (they return ids) -----
+
+    def _log(self, body):
+        """Note in the chatter of the report (history of the interactions)."""
+        self.message_post(body=body, subtype_xmlid="mail.mt_note")
+
+    def action_open_editor(self):
+        """Button "Editor" of the report page."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.client",
+            "tag": "report_studio.editor",
+            "name": self.name,
+            "params": {"report_id": self.id},
+        }
 
     def action_save_version(self, definition, comment=False):
         """New version from the editor; the draft, if any, is consumed."""
         self.ensure_one()
         version = self._create_version(definition, comment=comment)
         self.write({"draft_definition": False, "draft_comment": False})
+        self._log(
+            self.env._("New version %(version)s saved: %(comment)s",
+                       version=version.version_no, comment=comment or "-")
+        )
         return version.id
 
     def save_draft(self, definition, comment=False):
         """Save the work in progress without a new version (not printed)."""
         self.ensure_one()
         self.check_access("write")
+        self._check_not_archived()
         self._check_definition_permission(definition or EMPTY_DEFINITION)
         self.write({"draft_definition": definition, "draft_comment": comment or False})
+        self._log(self.env._("Draft saved: %s", comment or "-"))
         return True
 
     def discard_draft(self):
         self.ensure_one()
         self.check_access("write")
+        self._check_not_archived()
         self.write({"draft_definition": False, "draft_comment": False})
+        self._log(self.env._("Draft discarded"))
         return True
 
     def activate_version_by_id(self, version_id):
         """Make an existing version the active (printed) one, without copying it."""
         self.ensure_one()
         self.check_access("write")
+        self._check_not_archived()
         version = self._get_own_version(int(version_id))
         self.current_version_id = version
         self._ensure_report_action(version.view_id.key)
+        self._log(self.env._("Version %s is now the active one", version.version_no))
         return version.id
 
     def delete_version_by_id(self, version_id):
         """Delete an old version (never the active one)."""
         self.ensure_one()
         self.check_access("write")
-        self._get_own_version(int(version_id)).unlink()
+        self._check_not_archived()
+        version = self._get_own_version(int(version_id))
+        number = version.version_no
+        version.unlink()
+        self._log(self.env._("Version %s deleted", number))
         return True
 
     def set_version_comment(self, version_id, comment):
         self.ensure_one()
         self.check_access("write")
+        self._check_not_archived()
         self._get_own_version(int(version_id)).write({"comment": comment or False})
         return True
 
