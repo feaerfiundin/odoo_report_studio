@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0-20261112\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 21:29+0000\n"
-"PO-Revision-Date: 2026-11-28 21:29+0000\n"
+"POT-Creation-Date: 2026-11-29 09:16+0000\n"
+"PO-Revision-Date: 2026-11-29 09:16+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -137,10 +137,8 @@ msgstr "Una sezione ripetuta su ogni pagina richiede un'altezza in mm"
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-#: model:ir.model.fields,field_description:report_studio.field_rs_report__active
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__enabled
 #: model:ir.model.fields,field_description:report_studio.field_rs_report_version__is_active
-#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_list
-#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_list
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Active"
 msgstr "Attivo"
@@ -198,6 +196,14 @@ msgstr "Righe alterne"
 #. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
+msgid ""
+"An archived report cannot be activated: restore it from the archive first "
+"(Actions > Unarchive)."
+msgstr "Un report archiviato non si può attivare: prima ripristinalo dall'archivio (Azioni > Annulla archiviazione)."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
 msgid "An archived report cannot be in the Print menu: restore it first."
 msgstr "Un report archiviato non può stare nel menu Stampa: riattivalo prima."
 
@@ -221,6 +227,12 @@ msgid "Arch"
 msgstr "Arch"
 
 #. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Archived"
+msgstr "Archiviato"
+
+#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Archived Reports"
 msgstr "Archiviati"
@@ -229,8 +241,16 @@ msgstr "Archiviati"
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
 msgid ""
 "Archived report: it is not listed in the Print menu. Restore it from Saved "
-"Layouts."
-msgstr "Report archiviato: non compare nel menu Stampa. Riattivalo da Saved Layouts."
+"Layouts (Actions &gt; Unarchive)."
+msgstr "Report archiviato: non compare nel menu Stampa. Ripristinalo da Saved Layouts (Azioni &gt; Annulla archiviazione)."
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid ""
+"Archived report: restore it from the list (Actions > Unarchive) to activate "
+"it"
+msgstr "Report archiviato: per attivarlo ripristinalo dall'elenco (Azioni > Annulla archiviazione)"
 
 #. module: report_studio
 #. odoo-javascript
@@ -955,6 +975,18 @@ msgid "In the flow of the page"
 msgstr "Nel flusso della pagina"
 
 #. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
+msgid "Inactive Reports"
+msgstr "Non attivi"
+
+#. module: report_studio
+#: model_terms:ir.ui.view,arch_db:report_studio.rs_report_print_view_form
+msgid ""
+"Inactive report: it is not listed in the Print menu. Activate it from Saved "
+"Layouts."
+msgstr "Report non attivo: non compare nel menu Stampa. Attivalo da Saved Layouts."
+
+#. module: report_studio
 #. odoo-python
 #: code:addons/report_studio/models/rs_report.py:0
 msgid "Initial version"
@@ -1471,6 +1503,11 @@ msgid "No reusable block"
 msgstr "Nessun blocco riutilizzabile"
 
 #. module: report_studio
+#: model:ir.model.fields,field_description:report_studio.field_rs_report__active
+msgid "Not Archived"
+msgstr "Non archiviato"
+
+#. module: report_studio
 #: model_terms:ir.ui.view,arch_db:report_studio.rs_report_view_search
 msgid "Not in Print Menu"
 msgstr "Non nel menu Stampa"
@@ -1507,9 +1544,9 @@ msgstr "Predefiniti Odoo"
 
 #. module: report_studio
 #. odoo-javascript
-#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
-msgid "Off = archived report"
-msgstr "Spento = report archiviato"
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Off = inactive report: not printable, still listed"
+msgstr "Spento = report non attivo: non stampabile, resta in elenco"
 
 #. module: report_studio
 #. odoo-javascript
@@ -1856,8 +1893,14 @@ msgstr "Ruolo di Report Studio. Vuoto = nessun accesso."
 #. module: report_studio
 #. odoo-javascript
 #: code:addons/report_studio/static/src/js/report_studio_app.js:0
-msgid "Report archived"
-msgstr "Report archiviato"
+msgid "Report activated"
+msgstr "Report attivato"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/js/report_studio_app.js:0
+msgid "Report deactivated"
+msgstr "Report disattivato"
 
 #. module: report_studio
 #. odoo-javascript
@@ -1870,12 +1913,6 @@ msgstr "Nome del report"
 #: code:addons/report_studio/controllers/preview.py:0
 msgid "Report not found"
 msgstr "Report non trovato"
-
-#. module: report_studio
-#. odoo-javascript
-#: code:addons/report_studio/static/src/js/report_studio_app.js:0
-msgid "Report restored"
-msgstr "Report attivato"
 
 #. module: report_studio
 #: model:ir.actions.act_window,name:report_studio.action_rs_report_print
@@ -1894,6 +1931,12 @@ msgstr "I report si creano da Saved Layouts."
 #: code:addons/report_studio/static/src/xml/editor_dialogs.xml:0
 msgid "Restore as a new version"
 msgstr "Ripristina come nuova versione"
+
+#. module: report_studio
+#. odoo-javascript
+#: code:addons/report_studio/static/src/xml/report_studio_app.xml:0
+msgid "Restore it from the list: Actions > Unarchive"
+msgstr "Ripristinalo dall'elenco: Azioni > Annulla archiviazione"
 
 #. module: report_studio
 #. odoo-python
@@ -2403,11 +2446,24 @@ msgid "The report is in the Print menu of the model"
 msgstr "Il report è nel menu Stampa del modello"
 
 #. module: report_studio
+#: model:ir.model.fields,help:report_studio.field_rs_report__enabled
+msgid ""
+"The report is in use: it can be in the Print menu. Off: suspended, still "
+"listed. An archived report is never active."
+msgstr "Il report è in uso: può stare nel menu Stampa. Spento: sospeso, resta in elenco. Un report archiviato non è mai attivo."
+
+#. module: report_studio
 #: model:ir.model.fields,help:report_studio.field_rs_report__in_print_menu
 msgid ""
 "The report is listed in the Print menu of its model (e.g. on the invoice). "
 "An archived report is never listed."
 msgstr "Il report compare nel menu Stampa del suo modello (es. dalla fattura). Un report archiviato non compare comunque."
+
+#. module: report_studio
+#. odoo-python
+#: code:addons/report_studio/models/rs_report.py:0
+msgid "The report is not active: activate it first."
+msgstr "Il report non è attivo: prima attivalo."
 
 #. module: report_studio
 #. odoo-python

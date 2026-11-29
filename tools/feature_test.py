@@ -64,7 +64,7 @@ def login(page, user, pwd):
     page.goto(f"{BASE}/odoo/action-report_studio.action_rs_report_list")
     page.wait_for_selector(LIST, timeout=30000)
     page.wait_for_timeout(800)
-    # L'elenco si apre col filtro Attivi: questi test partono senza filtri.
+    # Eventuali filtri rimasti (preferiti di prova): questi test partono senza filtri.
     clear_facets(page)
 
 
@@ -139,9 +139,13 @@ def open_print_page(page):
     page.wait_for_timeout(800)
 
 
-def open_print_form(page, name):
+def open_print_form(page, name, archived=False):
     open_print_page(page)
-    clear_facets(page)   # anche gli archiviati
+    clear_facets(page)
+    if archived:         # gli archiviati compaiono solo con il loro filtro
+        open_menu(page)
+        menu_item(page, "Archiviati")
+        page.keyboard.press("Escape")
     page.locator(f"{ROW} td[name=name]", has_text=name).first.click()
     page.wait_for_selector(".o_form_view")
     page.wait_for_timeout(500)
@@ -198,7 +202,7 @@ with sync_playwright() as p:
         open_menu(page)
         menu_item(page, "Attivi")
         page.keyboard.press("Escape")
-        states = [i.is_checked() for i in page.locator(f"{ROW} td[name=active] input").all()]
+        states = [i.is_checked() for i in page.locator(f"{ROW} td[name=enabled] input").all()]
         expect(states and all(states), "filtro Attivi mostra archiviati")
         clear_facets(page)
         return f"{len(states)} attivi"
@@ -250,7 +254,7 @@ with sync_playwright() as p:
         expect(len(sub) == 3 and sub[1].startswith("No"), f"sottogruppi: {sub}")
         page.locator(".o_group_header").nth(1).click()
         page.wait_for_timeout(800)
-        states = [i.is_checked() for i in page.locator(f"{ROW} td[name=active] input").all()]
+        states = [i.is_checked() for i in page.locator(f"{ROW} td[name=enabled] input").all()]
         expect(states and not any(states), f"il preferito non filtra gli archiviati: {states}")
         return f"riapplicato dopo il ricaricamento: gruppi + {len(states)} archiviati nel primo gruppo"
 
@@ -296,7 +300,7 @@ with sync_playwright() as p:
         return f"aggiunto ({items}) e rimosso dal menu Stampa dell'ordine"
 
     def pagina_report_archiviato():
-        open_print_form(page, f"{STAMP} ordine archiviato")
+        open_print_form(page, f"{STAMP} ordine archiviato", archived=True)
         expect(page.locator(".o_rs_add_print_menu").count() == 0, "Aggiungi visibile su un archiviato")
         expect(page.locator(".o_form_view .alert-warning").count() == 1, "avviso archiviato assente")
         return "archiviato: niente pulsante, avviso presente"
@@ -324,17 +328,17 @@ with sync_playwright() as p:
     def editor_elenco():
         login(page, "rs_ui_editor", TEST_PASSWORD)
         expect(page.locator(".o_list_button_add").count() == 1, "Nuovo assente")
-        toggles = page.locator(f"{ROW} td[name=active] .o_field_boolean_toggle").count()
+        toggles = page.locator(f"{ROW} td[name=enabled] .o_field_boolean_toggle").count()
         expect(toggles > 0, "interruttore Attivo assente")
         return f"Nuovo presente, {toggles} interruttori"
 
     def editor_toggle():
-        sw = page.locator(f"{ROW} td[name=active] .o_boolean_toggle input").first
-        before = page.locator(f"{ROW} td[name=active] input").first.is_checked()
+        sw = page.locator(f"{ROW} td[name=enabled] .o_boolean_toggle input").first
+        before = page.locator(f"{ROW} td[name=enabled] input").first.is_checked()
         sw.click()
         page.wait_for_timeout(1200)
         expect(page.locator(".o_rs_topbar").count() == 0, "il clic sull'interruttore ha aperto l'editor")
-        after = page.locator(f"{ROW} td[name=active] input").first.is_checked()
+        after = page.locator(f"{ROW} td[name=enabled] input").first.is_checked()
         sw.click()
         page.wait_for_timeout(1200)
         expect(before != after, "lo stato non cambia")
@@ -370,14 +374,14 @@ with sync_playwright() as p:
     def viewer_elenco():
         login(page, "rs_ui_viewer", TEST_PASSWORD)
         expect(page.locator(".o_list_button_add").count() == 0, "Nuovo visibile al visualizzatore")
-        toggles = page.locator(f"{ROW} td[name=active] .o_field_boolean_toggle").count()
-        boxes = page.locator(f"{ROW} td[name=active] input").all()
+        toggles = page.locator(f"{ROW} td[name=enabled] .o_field_boolean_toggle").count()
+        boxes = page.locator(f"{ROW} td[name=enabled] input").all()
         expect(toggles == 0 and boxes, f"interruttori: {toggles}, caselle: {len(boxes)}")
         archived = sum(1 for b in boxes if not b.is_checked())
         return f"niente Nuovo né interruttore; vede {len(boxes)} report, {archived} archiviati"
 
     def viewer_non_modifica():
-        box = page.locator(f"{ROW} td[name=active] input").first
+        box = page.locator(f"{ROW} td[name=enabled] input").first
         before = box.is_checked()
         expect(box.is_disabled(), "casella Attivo modificabile")
         return f"casella in sola lettura (valore {before})"

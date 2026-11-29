@@ -548,7 +548,8 @@ export class ReportStudioApp extends Component {
             reportName: "",
             modelName: "",
             mode: "blocks",
-            active: true,
+            enabled: true,
+            archived: false,
             canWrite: false,
             qwebText: "",
             definition: { children: [] },
@@ -859,14 +860,15 @@ export class ReportStudioApp extends Component {
         const [report] = await this.orm.read(
             "rs.report",
             [reportId],
-            ["name", "model_name", "current_version_id", "report_mode", "active"],
+            ["name", "model_name", "current_version_id", "report_mode", "active", "enabled"],
             { context: { active_test: false } }
         );
         this.state.reportId = reportId;
         this.state.reportName = report.name;
         this.state.modelName = report.model_name;
         this.state.mode = report.report_mode;
-        this.state.active = report.active;
+        this.state.archived = !report.active;
+        this.state.enabled = report.enabled;
         this.state.fields = await this.fetchFields(report.model_name);
         const [extra] = await this.orm.read("rs.report", [reportId], ["draft_definition", "draft_comment"], {
             context: { active_test: false },
@@ -1603,6 +1605,14 @@ export class ReportStudioApp extends Component {
         return _t("e.g. Customer data");
     }
 
+    get activeToggleTitle() {
+        return _t("Off = inactive report: not printable, still listed");
+    }
+
+    get archivedToggleTitle() {
+        return _t("Archived report: restore it from the list (Actions > Unarchive) to activate it");
+    }
+
     get sourceFirstPlaceholder() {
         return _t("choose the source first");
     }
@@ -1861,16 +1871,17 @@ export class ReportStudioApp extends Component {
 
     // ----- top bar -----
 
+    // Active / inactive (not the archive: Actions > Archive in the list).
     async onToggleActive(ev) {
-        const active = ev.target.checked;
+        const enabled = ev.target.checked;
         try {
-            await this.orm.write("rs.report", [this.state.reportId], { active });
-            this.state.active = active;
-            this.notification.add(active ? _t("Report restored") : _t("Report archived"), {
+            await this.orm.write("rs.report", [this.state.reportId], { enabled });
+            this.state.enabled = enabled;
+            this.notification.add(enabled ? _t("Report activated") : _t("Report deactivated"), {
                 type: "info",
             });
         } catch (error) {
-            ev.target.checked = this.state.active;
+            ev.target.checked = this.state.enabled;
             this.notification.add(errorMessage(error, _t("Change failed")), { type: "danger" });
         }
     }

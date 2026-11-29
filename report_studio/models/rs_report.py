@@ -43,7 +43,17 @@ class RsReport(models.Model):
     _order = "name"
 
     name = fields.Char(required=True)
-    active = fields.Boolean(default=True)
+    # Archived = active False (standard Odoo archive): hidden from the lists,
+    # shown only with the Archived filter. Enabled = the report is in use (it
+    # can be in the Print menu); an archived report is never enabled.
+    active = fields.Boolean(default=True, string="Not Archived")
+    enabled = fields.Boolean(
+        string="Active",
+        default=True,
+        copy=False,
+        help="The report is in use: it can be in the Print menu. Off: suspended, "
+        "still listed. An archived report is never active.",
+    )
     report_mode = fields.Selection(
         [("blocks", "Blocks"), ("qweb", "Free QWeb")],
         default="blocks",
@@ -143,6 +153,7 @@ class RsReport(models.Model):
     _PRINT_FIELDS = (
         "name",
         "active",
+        "enabled",
         "in_print_menu",
         "print_name",
         "paperformat_id",
@@ -152,12 +163,13 @@ class RsReport(models.Model):
     )
 
     def _print_action_vals(self):
-        """Print action values. In the Print menu only when active and added."""
+        """Print action values. In the Print menu only when active (enabled and
+        not archived) and added."""
         self.ensure_one()
         return {
             "name": self.print_name or self.name,
             "binding_model_id": self.model_id.id
-            if self.active and self.in_print_menu
+            if self.active and self.enabled and self.in_print_menu
             else False,
             "paperformat_id": self.paperformat_id.id,
             "print_report_name": self.print_report_name or False,
@@ -181,6 +193,17 @@ class RsReport(models.Model):
                     )
 
     def write(self, vals):
+        vals = dict(vals)
+        if vals.get("active") is False:
+            # Archiving suspends the report.
+            vals["enabled"] = False
+        elif vals.get("enabled") and "active" not in vals and self.filtered(lambda r: not r.active):
+            raise UserError(
+                self.env._(
+                    "An archived report cannot be activated: restore it from the "
+                    "archive first (Actions > Unarchive)."
+                )
+            )
         result = super().write(vals)
         if any(key in vals for key in self._PRINT_FIELDS):
             for report in self.filtered("action_id"):
@@ -196,6 +219,10 @@ class RsReport(models.Model):
                     "An archived report cannot be in the Print menu: "
                     "restore it first."
                 )
+            )
+        if self.filtered(lambda r: not r.enabled):
+            raise UserError(
+                self.env._("The report is not active: activate it first.")
             )
         self.write({"in_print_menu": True})
         return True

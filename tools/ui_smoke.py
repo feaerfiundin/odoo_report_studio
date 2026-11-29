@@ -231,11 +231,9 @@ with sync_playwright() as p:
         return f"barra: {brand}, report in elenco: {page.locator(row).count()}"
 
     def list_layout():
-        """Nuovo a sinistra del titolo, barra di ricerca con filtro Attivi, colonna Attivo dopo Ultima modifica."""
-        facets = " ".join(page.locator(".o_searchview .o_facet_values").all_inner_texts())
-        expect("Attivi" in facets, f"filtro Attivi assente all'apertura: {facets!r}")
-        states = [i.is_checked() for i in page.locator(f"{row} td[name=active] input").all()]
-        expect(all(states), "con il filtro Attivi compaiono archiviati")
+        """Nuovo a sinistra del titolo, barra di ricerca senza filtri, colonna Attivo dopo Ultima modifica."""
+        facets = page.locator(".o_searchview .o_facet_values").all_inner_texts()
+        expect(not facets, f"filtri preimpostati all'apertura: {facets!r}")
         new_box = page.locator(".o_control_panel .o_list_button_add").bounding_box()
         title_box = page.locator(".o_control_panel .o_breadcrumb").bounding_box()
         expect(new_box["x"] < title_box["x"], "Nuovo non è a sinistra di Saved Layouts")
@@ -813,46 +811,71 @@ with sync_playwright() as p:
         page.locator(f"{row} td[name=name]", has_text=name).first.click()
         page.wait_for_selector(topbar)
 
-    def archive():
-        """Interruttore Attivo nella barra dell'editor, poi ritorno all'elenco."""
-        expect(page.locator(f"{topbar} button:has-text('Archivia')").count() == 0, "pulsante Archivia ancora presente")
-        toggle = page.locator(f"{topbar} #o_rs_active")
-        expect(toggle.is_checked(), "il report aperto risulta già archiviato")
-        toggle.click()
-        text = notification_text()
-        expect("Report archiviato" in text, text)
-        go_list()
-        # Filtro Attivi di default: l'archiviato non compare.
-        facets = " ".join(page.locator(".o_searchview .o_facet_values").all_inner_texts())
-        expect("Attivi" in facets, f"filtro Attivi non attivo di default: {facets!r}")
-        expect(archived["name"] not in list_names(), "archiviato visibile con il filtro Attivi")
-        return "archiviato, nascosto dal filtro Attivi di default"
+    def toggle_cell(name):
+        return page.locator(row, has_text=name).first.locator("td[name=enabled] input")
 
-    def filter_archived():
+    def list_action(name, label):
+        """Seleziona la riga e usa il menu Azioni dell'elenco (Archivia / Annulla archiviazione)."""
+        page.locator(row, has_text=name).first.locator(".o_list_record_selector input").check()
+        page.wait_for_timeout(300)
+        page.locator(".o_control_panel .o_cp_action_menus button").first.click()
+        page.locator(".o-dropdown--menu .o-dropdown-item, .o-dropdown--menu .dropdown-item", has_text=label).first.click()
+        page.wait_for_timeout(400)
+        confirm = page.locator(".modal-footer button.btn-primary")
+        if confirm.count():
+            confirm.first.click()
+        page.wait_for_timeout(1000)
+
+    def choose_filter(label):
         page.click(".o_searchview_dropdown_toggler")
-        page.locator(".o_filter_menu .o-dropdown-item", has_text="Attivi").click()       # toglie Attivi
-        page.wait_for_timeout(600)
-        page.locator(".o_filter_menu .o-dropdown-item", has_text="Archiviati").click()
+        page.locator(".o_filter_menu .o-dropdown-item", has_text=label).first.click()
         page.keyboard.press("Escape")
         page.wait_for_timeout(1000)
-        names = list_names()
-        expect(archived["name"] in names, f"filtro Archiviati: {names}")
-        states = [i.is_checked() for i in page.locator(f"{row} td[name=active] input").all()]
-        expect(states and not any(states), f"il filtro Archiviati mostra attivi: {states}")
-        # Senza filtri si vedono tutti, archiviati compresi, con Attivo spento.
+
+    def archive():
+        """Attivo/non attivo dall'editor; poi archiviazione dal menu Azioni dell'elenco."""
+        toggle = page.locator(f"{topbar} #o_rs_active")
+        expect(toggle.is_checked(), "il report aperto risulta già non attivo")
+        toggle.click()
+        text = notification_text()
+        expect("Report disattivato" in text, text)
+        go_list()
+        # Non attivo: resta in elenco (nessun filtro), con Attivo spento.
+        expect(archived["name"] in list_names(), "il report non attivo è sparito dall'elenco")
+        expect(not toggle_cell(archived["name"]).is_checked(), "Attivo ancora acceso")
+        toggle_cell(archived["name"]).click()                 # di nuovo attivo dall'elenco
+        page.wait_for_timeout(1000)
+        expect(toggle_cell(archived["name"]).is_checked(), "riattivazione dall'elenco non riuscita")
+        # Archiviazione: sparisce dall'elenco senza filtri.
+        list_action(archived["name"], "Archivia")
+        expect(archived["name"] not in list_names(), "archiviato ancora visibile senza filtri")
+        return "disattivato dall'editor, riattivato dall'elenco, archiviato dal menu Azioni"
+
+    def filter_archived():
+        """Archiviati: compare solo con quel filtro, senza Attivo e non riattivabile."""
+        choose_filter("Non attivi")
+        expect(archived["name"] not in list_names(), "archiviato visibile con il filtro Non attivi")
         page.locator(".o_searchview .o_facet_remove").last.click()
         page.wait_for_timeout(800)
-        cell = page.locator(row, has_text=archived["name"]).first.locator("td[name=active] input")
-        expect(cell.count() == 1 and not cell.is_checked(), "archiviato non visibile senza filtri")
-        return f"archiviati: {len(names)}; senza filtri visibile con Attivo spento"
+        choose_filter("Archiviati")
+        names = list_names()
+        expect(archived["name"] in names, f"filtro Archiviati: {names}")
+        cell = toggle_cell(archived["name"])
+        expect(not cell.is_checked() and cell.is_disabled(), "un archiviato è attivo o riattivabile")
+        return f"archiviati: {len(names)}; non attivo e interruttore bloccato"
 
     def reactivate_toggle():
-        cell = page.locator(row, has_text=archived["name"]).first.locator("td[name=active] .o_field_boolean_toggle label, td[name=active] input").first
+        """Annulla archiviazione: torna in elenco, non attivo; poi lo si riattiva."""
+        list_action(archived["name"], "Annulla archiviazione")
+        page.locator(".o_searchview .o_facet_remove").last.click()
+        page.wait_for_timeout(1000)
+        expect(archived["name"] in list_names(), "ripristinato ma non in elenco")
+        cell = toggle_cell(archived["name"])
+        expect(not cell.is_checked() and not cell.is_disabled(), "dopo il ripristino: atteso non attivo e riattivabile")
         cell.click()
-        page.wait_for_timeout(1200)
-        inp = page.locator(row, has_text=archived["name"]).first.locator("td[name=active] input")
-        expect(inp.is_checked(), "toggle Attivo non riattiva")
-        return "riattivato dall'elenco"
+        page.wait_for_timeout(1000)
+        expect(toggle_cell(archived["name"]).is_checked(), "toggle Attivo non riattiva")
+        return "ripristinato dall'archivio (non attivo), poi riattivato"
 
     def rpc(model, method, rpc_args, kwargs=None):
         res = page.evaluate("""async (p) => (await (await fetch('/web/dataset/call_kw', {method: 'POST',

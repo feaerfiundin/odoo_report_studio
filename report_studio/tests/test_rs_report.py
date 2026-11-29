@@ -130,12 +130,25 @@ class TestRsReport(TransactionCase):
         self.assertEqual(copy.current_version_id.definition, source_version.definition)
         self.assertEqual(self.report.version_count, 2)
 
-    def test_archive_removes_print_binding(self):
+    def test_active_and_archived_states(self):
         self.report.action_add_print_menu()
+        self.assertTrue(self.report.enabled)
         self.assertTrue(self.report.action_id.binding_model_id)
-        self.report.active = False
+        # inactive: out of the Print menu, still listed
+        self.report.enabled = False
         self.assertFalse(self.report.action_id.binding_model_id)
-        self.report.active = True
+        self.assertIn(self.report, self.env["rs.report"].search([]))
+        self.report.enabled = True
+        self.assertEqual(self.report.action_id.binding_model_id, self.report.model_id)
+        # archived: loses Active, cannot be activated until restored
+        self.report.action_archive()
+        self.assertFalse(self.report.enabled)
+        self.assertFalse(self.report.action_id.binding_model_id)
+        with self.assertRaises(UserError):
+            self.report.enabled = True
+        self.report.action_unarchive()
+        self.assertFalse(self.report.enabled)     # restored, still inactive
+        self.report.enabled = True
         self.assertEqual(self.report.action_id.binding_model_id, self.report.model_id)
 
     def test_print_menu_only_with_button(self):
@@ -151,6 +164,10 @@ class TestRsReport(TransactionCase):
         self.assertEqual(action.binding_model_id, self.model)
         self.report.action_remove_print_menu()
         self.assertFalse(action.binding_model_id)
+        self.report.enabled = False
+        with self.assertRaises(UserError):
+            self.report.action_add_print_menu()
+        self.report.enabled = True
         self.report.active = False
         with self.assertRaises(UserError):
             self.report.action_add_print_menu()
@@ -202,23 +219,31 @@ class TestRsReport(TransactionCase):
             [(self.env.ref("report_studio.rs_report_print_view_form").id, "form")])["views"]["form"]["arch"]
         self.assertNotIn("action_add_print_menu", form_viewer)
 
-    def test_saved_layouts_list_shows_archived(self):
+    def test_saved_layouts_list_filters(self):
         action = self.env.ref("report_studio.action_rs_report_list")
         self.assertEqual(self.env.ref("report_studio.menu_report_studio_root").action, action)
         self.assertEqual(self.env.ref("report_studio.menu_report_studio_layouts").action, action)
         context = safe_eval(action.context)
-        self.assertIs(context.get("active_test"), False)
-        # By default the search starts with the Active filter, which can be removed.
-        self.assertEqual(context.get("search_default_filter_active"), 1)
-        self.report.active = False
+        self.assertFalse(context)  # no default filter, archived hidden as in Odoo
+        inactive = self.report.copy({"name": "Inactive"})
+        inactive.enabled = False
+        archived = self.report.copy({"name": "Archived"})
+        archived.action_archive()
         Report = self.env["rs.report"].with_context(context)
-        self.assertIn(self.report, Report.search([]))
-        self.assertIn(self.report, Report.search([("active", "=", False)]))
+        everything = Report.search([])
+        self.assertIn(self.report, everything)
+        self.assertIn(inactive, everything)
+        self.assertNotIn(archived, everything)
+        # filters of the search view
+        search = self.env.ref("report_studio.rs_report_view_search").arch_db
+        self.assertIn("filter_inactive", search)
+        self.assertEqual(Report.search([("enabled", "=", False)]), inactive)       # Inactive
+        self.assertEqual(Report.search([("active", "=", False)]), archived)        # Archived
         # List and search load; Active follows Last Modified.
         views = Report.get_views([(action.view_id.id, "list"), (action.search_view_id.id, "search")])
         arch = views["views"]["list"]["arch"]
         self.assertIn('js_class="rs_report_list"', arch)
-        self.assertLess(arch.index('name="write_date"'), arch.index('name="active"'))
+        self.assertLess(arch.index('name="write_date"'), arch.index('name="enabled"'))
 
     def test_render_canvas_marks_blocks_with_real_data(self):
         order = self._sale_order()

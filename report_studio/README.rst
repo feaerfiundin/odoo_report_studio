@@ -119,6 +119,12 @@ Usage
    the main language. Click an empty spot of the page and enable **Print in
    the customer language** to print in the language of the contact.
 
+Reports are **Active** (in use, they can be in the Print menu) or inactive
+(suspended, still listed): switch it from the list or the editor. Archive /
+Unarchive them from the **Actions** menu of the list: an archived report is
+inactive, hidden, shown only with the **Archived** filter, and cannot be
+activated until it is unarchived.
+
 To print from the business documents (e.g. from the customer invoice), open
 **Report Studio → Reports**, open the report and press **Add to Print
 Menu**. The report is then listed in the Print menu of its model. Paper
