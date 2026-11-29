@@ -277,7 +277,6 @@ class TestRsReport(TransactionCase):
         Report = self.env["rs.report"].with_context(context)
         domain = safe_eval(action.domain)           # only reports, not blocks or templates
         self.assertEqual(domain, [("report_kind", "=", "report")])
-        self.env["rs.report"].search([("report_kind", "!=", "report")]).enabled = False
         everything = Report.search(domain)
         self.assertIn(self.report, everything)
         self.assertIn(inactive, everything)

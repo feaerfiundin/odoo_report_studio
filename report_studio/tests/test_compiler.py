@@ -916,5 +916,13 @@ class ShapeTest(unittest.TestCase):
                 compile_([{"type": "shape", "shape": "svg", "svg": bad}])
 
 
+class LayoutTablesTest(unittest.TestCase):
+    def test_layout_tables_are_marked(self):
+        # report.scss removes the phantom borders of wkhtmltopdf on these tables
+        xml = compile_([{"type": "columns", "children": [
+            {"type": "column", "children": []}, {"type": "column", "children": []}]}])
+        self.assertIn('<table class="o_rs_columns"', xml)
+
+
 if __name__ == "__main__":
     unittest.main()

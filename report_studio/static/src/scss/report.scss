@@ -9,3 +9,26 @@
     page-break-inside: avoid;
     break-inside: avoid;
 }
+
+// Layout tables (Columns, Grid): no line unless set on the cell.
+// Bootstrap gives table rows and cells a "solid, 0 wide" border; with
+// border-collapse wkhtmltopdf draws it as a thin grey line in the PDF (not in
+// the browser). Child combinators only: tables inside a cell (e.g. a Table
+// block) keep their own borders; the borders chosen in a Grid are inline
+// styles of the cells, so they win.
+// The attribute selector also covers the Columns blocks of versions saved
+// before the class existed (their compiled templates never change).
+.o_rs_columns,
+.o_rs_grid,
+table:not(.table)[style^="width: 100%; table-layout: fixed; border-collapse: collapse"] {
+    border: 0 none;
+    > tbody,
+    > tbody > tr,
+    > tr {
+        border: 0 none;
+    }
+    > tbody > tr > td,
+    > tr > td {
+        border-style: none;
+    }
+}

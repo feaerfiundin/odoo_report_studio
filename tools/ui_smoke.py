@@ -428,7 +428,7 @@ with sync_playwright() as p:
         value_style = style(canvas.locator("[data-rs-type=field] span[style*=underline]"))
         expect("underline" in value_style, "valore del campo non sottolineato")
         expect("bold" in style(canvas.locator("th")), f"intestazione: {style(canvas.locator('th'))!r}")
-        expect("9pt" in style(canvas.locator("tbody td")), "righe della tabella senza 9 pt")
+        expect("9pt" in style(canvas.locator("[data-rs-type=table] tbody td")), "righe della tabella senza 9 pt")
         # Il pulsante attivo resta evidenziato nel pannello.
         expect(page.locator(".o_rs_props .o_rs_font[data-font='Carattere intestazione'] button[data-style=bold].active").count() == 1,
                "pulsante grassetto non evidenziato")

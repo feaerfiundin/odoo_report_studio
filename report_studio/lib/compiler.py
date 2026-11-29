@@ -1589,7 +1589,7 @@ def _render_columns(block, model, var, depth, ctx, tree_path):
             % _style_attr(
                 _margins_css(block.get("margins")), _align_css(block.get("align"))
             ),
-            '<table style="width: 100%; table-layout: fixed; '
+            '<table class="o_rs_columns" style="width: 100%; table-layout: fixed; '
             'border-collapse: collapse"><tr>',
         ]
         + cells
