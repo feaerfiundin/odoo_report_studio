@@ -175,6 +175,9 @@ at version 1, out of the Print menu.</p>
 <strong>Report Studio → Reports</strong>, open the report and press <strong>Add to Print
 Menu</strong>. The report is then listed in the Print menu of its model. Paper
 format, printed file name and attachment are set on the same page.</p>
+<p>To print a Report Studio report in place of a standard Odoo report (Print
+buttons, email templates, Send &amp; Print of the invoices), install the module
+<strong>report_studio_override</strong> (menu <strong>Report Studio → Substitutions</strong>).</p>
 </div>
 <div class="section" id="known-issues-roadmap">
 <h1><a class="toc-backref" href="#toc-entry-3">Known issues / Roadmap</a></h1>
@@ -188,9 +191,10 @@ the company, and the result is cleaned like the imported SVG images.</li>
 &quot;coming soon&quot;.</li>
 <li><strong>Semantic blocks</strong>: ready made company header, addresses (invoicing,
 delivery), totals with taxes, payment terms.</li>
-<li><strong>Default invoice template</strong>: a small bridge module to use a Report
-Studio report as the invoice of the customer (Print button of the
-invoice, template set on the contact).</li>
+<li><strong>Invoice template per customer</strong>: the standard reports (invoice,
+quotation...) are replaced per company by the module
+report_studio_override; a choice per customer (template set on the
+contact) may follow.</li>
 <li><strong>Drawing of shapes</strong> in the editor (rectangles, circles, lines, waves
 with control points), besides the ready made shapes and the imported SVG.</li>
 <li><strong>Background image of Configure Document Layout</strong> (&quot;Custom&quot; background)

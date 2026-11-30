@@ -84,3 +84,7 @@ To print from the business documents (e.g. from the customer invoice), open
 **Report Studio → Reports**, open the report and press **Add to Print
 Menu**. The report is then listed in the Print menu of its model. Paper
 format, printed file name and attachment are set on the same page.
+
+To print a Report Studio report in place of a standard Odoo report (Print
+buttons, email templates, Send & Print of the invoices), install the module
+**report_studio_override** (menu **Report Studio → Substitutions**).

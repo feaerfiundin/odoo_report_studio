@@ -7,9 +7,10 @@
   "coming soon".
 - **Semantic blocks**: ready made company header, addresses (invoicing,
   delivery), totals with taxes, payment terms.
-- **Default invoice template**: a small bridge module to use a Report
-  Studio report as the invoice of the customer (Print button of the
-  invoice, template set on the contact).
+- **Invoice template per customer**: the standard reports (invoice,
+  quotation...) are replaced per company by the module
+  report_studio_override; a choice per customer (template set on the
+  contact) may follow.
 - **Drawing of shapes** in the editor (rectangles, circles, lines, waves
   with control points), besides the ready made shapes and the imported SVG.
 - **Background image of Configure Document Layout** ("Custom" background)

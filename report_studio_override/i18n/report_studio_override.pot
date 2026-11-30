@@ -1,0 +1,246 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* report_studio_override
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0-20261112\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 22:40+0000\n"
+"PO-Revision-Date: 2026-11-29 22:40+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: report_studio_override
+#. odoo-python
+#: code:addons/report_studio_override/models/rs_report_override.py:0
+msgid "%(report)s is already substituted in %(company)s."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model,name:report_studio_override.model_ir_actions_actions
+msgid "Actions"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__active
+msgid "Active"
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_form
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_search
+msgid "Archived"
+msgstr ""
+
+#. module: report_studio_override
+#. odoo-python
+#: code:addons/report_studio_override/models/rs_report_override.py:0
+msgid "Choose a Report Studio report."
+msgstr ""
+
+#. module: report_studio_override
+#. odoo-python
+#: code:addons/report_studio_override/models/rs_report_override.py:0
+msgid "Choose a standard Odoo report, not a Report Studio report."
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.actions.act_window,help:report_studio_override.action_rs_report_override
+msgid ""
+"Choose a standard report (e.g. the invoice) and the Report Studio\n"
+"                report that replaces it: buttons, Print menu, emails and Send &amp;\n"
+"                Print use it in the chosen company. The standard report stays in\n"
+"                the Print menu as \"Name (Odoo)\"."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__company_id
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_search
+msgid "Company"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__model_id
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_search
+msgid "Document"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__mail_template_ids
+msgid "Email Templates"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_rs_report_override__mail_template_ids
+msgid ""
+"Email templates that attach the standard report: they attach the Report "
+"Studio report."
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_form
+msgid ""
+"Every button that prints the standard report, its\n"
+"                                Print menu entry, the email templates that attach it\n"
+"                                and Send &amp; Print of the invoices use the Report\n"
+"                                Studio report. The file name stays the one of the\n"
+"                                standard report. A document already printed and\n"
+"                                stored (e.g. a confirmed invoice) keeps its stored PDF."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__id
+msgid "ID"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__in_print_menu
+msgid "In Print Menu"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__model
+msgid "Model Name"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_rs_report_override__original_report_id
+msgid ""
+"Odoo report replaced by the Report Studio report: every button, Print menu "
+"entry and email template that prints it gets the Report Studio report."
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_form
+msgid "Open the Report Studio report"
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.actions.act_window,help:report_studio_override.action_rs_report_override
+msgid "Print a Report Studio report in place of a standard report"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_ir_actions_report__rs_base_report
+msgid ""
+"Print menu entry \"Name (Odoo)\" of a substituted report: it prints the "
+"standard report."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_rs_report_override__base_report_id
+msgid "Print menu entry that still prints the standard Odoo report."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model,name:report_studio_override.model_ir_actions_report
+msgid "Report Action"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model,name:report_studio_override.model_rs_report
+msgid "Report Studio - Report"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_ir_actions_report__rs_managed
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__rs_report_id
+msgid "Report Studio Report"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model,name:report_studio_override.model_rs_report_override
+msgid "Report Studio Substitution"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__original_report_id
+msgid "Standard Report"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__base_report_id
+msgid "Standard Report Entry"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_ir_actions_report__rs_base_report
+msgid "Standard Report Entry (Report Studio)"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.actions.act_window,name:report_studio_override.action_rs_report_override
+#: model:ir.ui.menu,name:report_studio_override.menu_rs_report_override
+msgid "Substitutions"
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__original_report_name
+msgid "Template Name"
+msgstr ""
+
+#. module: report_studio_override
+#. odoo-python
+#: code:addons/report_studio_override/models/rs_report_override.py:0
+msgid ""
+"The Report Studio report is disabled or archived: the standard report is "
+"printed."
+msgstr ""
+
+#. module: report_studio_override
+#. odoo-python
+#: code:addons/report_studio_override/models/rs_report_override.py:0
+msgid ""
+"The Report Studio report must print the same document as the standard report"
+" (%(model)s)."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_rs_report_override__in_print_menu
+msgid "The standard report is listed in the Print menu of the document."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,help:report_studio_override.field_rs_report_override__company_id
+msgid "The substitution applies to the documents of this company."
+msgstr ""
+
+#. module: report_studio_override
+#: model:ir.model.fields,field_description:report_studio_override.field_rs_report_override__warning
+msgid "Warning"
+msgstr ""
+
+#. module: report_studio_override
+#: model_terms:ir.ui.view,arch_db:report_studio_override.rs_report_override_view_form
+msgid "Where It Is Used"
+msgstr ""

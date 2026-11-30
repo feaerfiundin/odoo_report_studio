@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 feaerfiundin
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="rs_report_override_view_list" model="ir.ui.view">
+        <field name="name">rs.report.override.list</field>
+        <field name="model">rs.report.override</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="model_id" />
+                <field name="original_report_id" />
+                <field name="rs_report_id" />
+                <field name="company_id" groups="base.group_multi_company" />
+                <field name="active" widget="boolean_toggle" />
+            </list>
+        </field>
+    </record>
+
+    <record id="rs_report_override_view_form" model="ir.ui.view">
+        <field name="name">rs.report.override.form</field>
+        <field name="model">rs.report.override</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+                    <div
+                        class="alert alert-warning"
+                        role="alert"
+                        invisible="not warning"
+                    >
+                        <field name="warning" />
+                    </div>
+                    <group>
+                        <group>
+                            <field
+                                name="original_report_id"
+                                options="{'no_create': True}"
+                            />
+                            <field name="model_id" invisible="not model_id" />
+                            <field name="model" invisible="1" />
+                        </group>
+                        <group>
+                            <label for="rs_report_id" />
+                            <div class="o_row">
+                                <field
+                                    name="rs_report_id"
+                                    readonly="not original_report_id"
+                                    options="{'no_create': True}"
+                                />
+                                <button
+                                    name="action_open_rs_report"
+                                    type="object"
+                                    icon="fa-external-link"
+                                    title="Open the Report Studio report"
+                                    class="btn-link"
+                                    invisible="not rs_report_id"
+                                />
+                            </div>
+                            <field
+                                name="company_id"
+                                groups="base.group_multi_company"
+                                options="{'no_create': True}"
+                            />
+                            <field name="active" invisible="1" />
+                        </group>
+                    </group>
+                    <notebook invisible="not original_report_id">
+                        <page string="Where It Is Used" name="usage">
+                            <p class="text-muted">
+                                Every button that prints the standard report, its
+                                Print menu entry, the email templates that attach it
+                                and Send &amp; Print of the invoices use the Report
+                                Studio report. The file name stays the one of the
+                                standard report. A document already printed and
+                                stored (e.g. a confirmed invoice) keeps its stored PDF.
+                            </p>
+                            <group>
+                                <field name="in_print_menu" />
+                                <field
+                                    name="base_report_id"
+                                    invisible="not in_print_menu"
+                                />
+                            </group>
+                            <field name="mail_template_ids">
+                                <list>
+                                    <field name="name" />
+                                    <field name="model_id" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="rs_report_override_view_search" model="ir.ui.view">
+        <field name="name">rs.report.override.search</field>
+        <field name="model">rs.report.override</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="original_report_id" />
+                <field name="rs_report_id" />
+                <field name="model_id" />
+                <filter
+                    string="Archived"
+                    name="archived"
+                    domain="[('active', '=', False)]"
+                />
+                <group>
+                    <filter
+                        string="Document"
+                        name="group_model"
+                        context="{'group_by': 'model_id'}"
+                    />
+                    <filter
+                        string="Company"
+                        name="group_company"
+                        context="{'group_by': 'company_id'}"
+                        groups="base.group_multi_company"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_rs_report_override" model="ir.actions.act_window">
+        <field name="name">Substitutions</field>
+        <field name="res_model">rs.report.override</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiley_face">
+                Print a Report Studio report in place of a standard report
+            </p>
+            <p>
+                Choose a standard report (e.g. the invoice) and the Report Studio
+                report that replaces it: buttons, Print menu, emails and Send &amp;
+                Print use it in the chosen company. The standard report stays in
+                the Print menu as "Name (Odoo)".
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_rs_report_override"
+        name="Substitutions"
+        parent="report_studio.menu_report_studio_root"
+        action="action_rs_report_override"
+        sequence="25"
+        groups="report_studio.group_rs_manager,base.group_system"
+    />
+</odoo>

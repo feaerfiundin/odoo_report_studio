@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 feaerfiundin
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <!-- Each substitution belongs to one company: managed only in the
+         companies of the user. -->
+    <record id="rule_rs_report_override_company" model="ir.rule">
+        <field name="name">Report Studio substitution: own companies</field>
+        <field name="model_id" ref="model_rs_report_override" />
+        <field name="domain_force">[("company_id", "in", company_ids)]</field>
+    </record>
+</odoo>

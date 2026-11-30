@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_rs_report_override_system,rs.report.override system,model_rs_report_override,base.group_system,1,1,1,1
+access_rs_report_override_manager,rs.report.override manager,model_rs_report_override,report_studio.group_rs_manager,1,1,1,1

@@ -2,7 +2,8 @@
 
 Prova filtri, raggruppamenti (anche annidati), preferiti salvati e riapplicati
 dopo il ricaricamento, ricerca per modello, ordinamento per colonna e i ruoli
-non amministratori (editor e visualizzatore). Complementare a ui_smoke.py, che
+non amministratori (editor e visualizzatore) e le sostituzioni dei report
+standard (modulo report_studio_override). Complementare a ui_smoke.py, che
 prova l'editor. Crea da sé i report che servono (attivi e archiviati, a blocchi
 e QWeb libero, su sale.order e account.move, nome "FT <ora>") e li elimina alla
 fine: non dipende dai report già presenti nel database.
@@ -464,6 +465,81 @@ with sync_playwright() as p:
     for name, fn in [("manager_configura_struttura", manager_configura_struttura),
                      ("editor_senza_configura", editor_senza_configura)]:
         step(page, name, fn)
+    ctx.close()
+
+    # ---------------- sostituzione dei report standard (report_studio_override)
+    ctx = browser.new_context(viewport={"width": 1600, "height": 1000}, accept_downloads=True)
+    page = ctx.new_page()
+    page.set_default_timeout(15000)
+    sub = {}
+
+    def sostituzione_scheda():
+        login(page, args.login, args.password)
+        installed = rpc(page, "ir.module.module", "search_count",
+                        [[["name", "=", "report_studio_override"], ["state", "=", "installed"]]])
+        expect(installed, "modulo report_studio_override non installato")
+        model = rpc(page, "ir.model", "search", [[["model", "=", "sale.order"]]])[0]
+        sub["rs"] = rpc(page, "rs.report", "create", [{"name": f"{STAMP} sostituto", "model_id": model}])
+        definition = json.dumps({"children": [{"type": "text", "content": "RS SOSTITUTO FT"},
+                                              {"type": "field", "path": "name"}]})
+        rpc(page, "rs.report", "action_save_version", [[sub["rs"]], definition, "ft"])
+        sub["original"] = rpc(page, "ir.actions.report", "search",
+                              [[["report_name", "=", "sale.report_saleorder"]]])[0]
+        # una sostituzione già presente per l'azienda (dell'utente) va tolta per la prova
+        sub["previous"] = rpc(page, "rs.report.override", "search_read",
+                              [[["original_report_id", "=", sub["original"]]], ["rs_report_id", "company_id"]])
+        if sub["previous"]:
+            rpc(page, "rs.report.override", "write", [[o["id"] for o in sub["previous"]], {"active": False}])
+        sub["id"] = rpc(page, "rs.report.override", "create",
+                        [{"original_report_id": sub["original"], "rs_report_id": sub["rs"]}])
+        page.goto(f"{BASE}/odoo/action-report_studio_override.action_rs_report_override/{sub['id']}")
+        page.wait_for_selector(".o_form_view [name=original_report_id]")
+        page.wait_for_timeout(600)
+        rs_name = page.locator(".o_form_view [name=rs_report_id] input").input_value()
+        expect(STAMP in rs_name, f"report Studio nella scheda: {rs_name!r}")
+        base = page.locator(".o_form_view [name=base_report_id]").inner_text().strip()
+        expect("(Odoo)" in base, f"voce (Odoo): {base!r}")
+        return f"sostituzione aperta: {rs_name} al posto dello standard, voce {base!r}"
+
+    def sostituzione_stampa():
+        order = rpc(page, "sale.order", "search", [[]], {"limit": 1})[0]
+        items = print_menu_items(page, "sale.action_quotations", "")
+        base = [i for i in items if i.endswith("(Odoo)")]
+        expect(base, f"voce (Odoo) assente nel menu Stampa: {items}")
+        url = f"{BASE}/report/html/sale.report_saleorder/{order}"
+        html = page.request.get(url).text()
+        expect("RS SOSTITUTO FT" in html, "lo standard non è sostituito")
+        flag = json.dumps({"rs_base_report": True})
+        html = page.request.get(url, params={"context": flag}).text()
+        expect("RS SOSTITUTO FT" not in html, "la voce (Odoo) stampa il sostituto")
+        # clic sulla voce (Odoo): il download porta il contesto della voce
+        page.goto(f"{BASE}/odoo/action-sale.action_quotations/{order}")
+        page.wait_for_selector(".o_form_view")
+        page.locator(".o_cp_action_menus button").first.click()
+        printer = page.locator(".o-dropdown--menu .o-dropdown-item, .o-dropdown--menu .dropdown-toggle",
+                               has_text=re.compile(r"^\s*(Print|Stampa|Imprimer|Drucken)\s*$"))
+        if printer.count():
+            printer.first.hover()
+            page.wait_for_timeout(500)
+        with page.expect_request(lambda r: "/report/download" in r.url, timeout=60000) as req:
+            with page.expect_download(timeout=60000) as dl:
+                page.locator(".o-dropdown--menu .o-dropdown-item", has_text="(Odoo)").first.click()
+        post = req.value.post_data or ""
+        expect("rs_base_report" in post, "contesto della voce (Odoo) assente nel download")
+        name = dl.value.suggested_filename
+        expect(name.endswith(".pdf"), f"file: {name}")
+        return f"menu Stampa: {base[0]!r}; HTML sostituito, voce (Odoo) standard; PDF {name}"
+
+    for name, fn in [("sostituzione_scheda", sostituzione_scheda),
+                     ("sostituzione_stampa", sostituzione_stampa)]:
+        step(page, name, fn)
+    try:
+        if sub.get("id"):
+            rpc(page, "rs.report.override", "unlink", [[sub["id"]]])
+        if sub.get("previous"):
+            rpc(page, "rs.report.override", "write", [[o["id"] for o in sub["previous"]], {"active": True}])
+    except Exception as exc:  # noqa
+        print(f"Pulizia sostituzioni non riuscita: {exc}")
     ctx.close()
 
     # ---------------- pulizia (non è un passo del test)

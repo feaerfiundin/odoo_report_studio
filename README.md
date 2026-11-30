@@ -13,6 +13,7 @@ Available addons
 addon | version | maintainers | summary
 --- | --- | --- | ---
 [report_studio](report_studio/) | 18.0.0.6.0 | feaerfiundin | Block based visual designer for QWeb/PDF reports, with versioning
+[report_studio_override](report_studio_override/) | 18.0.0.1.0 | feaerfiundin | Print and email the Report Studio reports in place of the standard Odoo reports
 
 [//]: # (end addons)
 

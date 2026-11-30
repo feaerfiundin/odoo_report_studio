@@ -55,6 +55,11 @@ come visualizzatore (niente "Nuovo", Attivo in sola lettura). Prova anche la
 pagina Report: aggiunta e rimozione dal menu Stampa (verificata nel menu Stampa
 di un ordine), report archiviato, editor che usa i pulsanti, visualizzatore in
 sola lettura.
+Con il modulo `report_studio_override` installato prova anche le sostituzioni:
+scheda della sostituzione, voce "Nome (Odoo)" nel menu Stampa di un ordine,
+stampa HTML sostituita e standard, download del PDF dalla voce "(Odoo)" con il
+suo contesto. Una sostituzione dell'ordine già presente viene archiviata per la
+prova e poi riattivata.
 Crea da sé i report che gli servono (nome "FT <ora>") e li elimina alla fine.
 
 Va lanciato dopo `ui_smoke.py`, così in elenco ci sono report attivi e
